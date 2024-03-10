@@ -1,12 +1,13 @@
 import Dexie from 'dexie';
 //import { exportDB, importDB, importInto } from "dexie-export-import";
+import type { ExportOptions, ImportOptions } from 'dexie-export-import';
+import { Brand, Field, Item, Label, LabelCategory, LabelItem } from './kdb-types';
 import { saveAs } from './utilities';
-import type { ImportOptions, ExportOptions } from 'dexie-export-import';
-import { Field, Item, Label, LabelCategory, LabelItem } from './kdb-types'
 
 class KinkDatabase extends Dexie {
 
     item!: Dexie.Table<Item, number>;
+    brand!: Dexie.Table<Brand, number>;
     property!: Dexie.Table<Field, number>;
     feature!: Dexie.Table<Field, number>;
     dimension!: Dexie.Table<Field, number>;
@@ -22,7 +23,7 @@ class KinkDatabase extends Dexie {
         super("KinkDB")
         this.version(1).stores({
             item: '++id, name, category, brand_id', // description, url, image, purchase_date, price, currency, rating, rating_note, mf_size, mf_color, user_size, user_color
-            brand: '++id, name', // website_url, note, rating, rating_note
+            brand: '++id, name', // url, note, rating, rating_note
             
             property: '++id, name, category, &[name+category]', // description, placeholder
             feature: '++id, name, category, &[name+category]', // description
@@ -31,7 +32,7 @@ class KinkDatabase extends Dexie {
             label: '++id, name, category_id', // color, description
             labelItem: '[label_id+item_id]',
             // group: '++id, &name', // description
-            // group_item: '[group_id+item_id]',
+            // groupItem: '[group_id+item_id]',
             
             userColor: 'name',
             userSize: 'name',
@@ -168,10 +169,10 @@ db.on("populate", (transaction) => {
     transaction.table("dimension").add({ name: "band_height", description: "Max height of collar / cuff band", category: "bdsm" })
     
     // Label Categories & Labels
-    transaction.table("label_category").add({ id: 1, name: "Kinks", description: "Organize items by their associated kinks", default_color: "#d63384" })
+    transaction.table("labelCategory").add({ id: 1, name: "Kinks", description: "Organize items by their associated kinks", default_color: "#d63384" })
     transaction.table("label").add({ name: "Slave", description: "Give up control", category_id: 1, color: "#000000" })
     transaction.table("label").add({ name: "Sissy", description: "Good girl for daddy", category_id: 1 })
-    transaction.table("label_category").add({ id: 2, name: "Clothing Styles", description: "Organize clothing by their styles", default_color: "#d63384" })
+    transaction.table("labelCategory").add({ id: 2, name: "Clothing Styles", description: "Organize clothing by their styles", default_color: "#d63384" })
     transaction.table("label").add({ name: "Slutty", description: "Revealing and promiscuous", category_id: 2 })
     transaction.table("label").add({ name: "Modest", description: "Concealing and traditional", category_id: 2 })
     transaction.table("label").add({ name: "Fetishwear", description: "Kinky!", category_id: 2 })

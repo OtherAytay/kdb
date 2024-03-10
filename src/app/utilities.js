@@ -14,8 +14,17 @@ export function toDBName(displayName) {
     return displayName.trim().replaceAll(" ", "_").replaceAll("-", "_").toLowerCase()
 }
 
+
 export function toDisplayName(dbName) {
     return dbName.trim().replaceAll("_", " ").split(" ").map((word) => word.slice(0, 1).toUpperCase() + word.slice(1)).join(' ')
+}
+
+export function displayCurrency(value) {
+    let USDollar = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+});
+    return USDollar.format(value)
 }
 
 export function saveAs(content, fileName) {
