@@ -1,19 +1,22 @@
 'use client'
-import { Avatar, Text, Card, Center, Container, Group, SegmentedControl, Stack, Anchor, AppShell, Burger, HoverCard, Badge, ThemeIcon, Button, TextInput } from "@mantine/core";
+import { Avatar, Text, Card, Center, Container, Group, SegmentedControl, Stack, Anchor, AppShell, Burger, HoverCard, Badge, ThemeIcon, Button, TextInput, Select } from "@mantine/core";
 import { IconLayoutGrid, IconListDetails, IconTextCaption } from "@tabler/icons-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import { useContext, useEffect, useState } from "react";
 import { db } from "./db";
-import { Category, Item } from "./kdb-types";
+import { Brand, Category, Item } from "./kdb-types";
 import { categoryDisplayName, displayCurrency, displayDate } from "./utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react'
 
 import { PageContext, CollapseContext } from "./layout";
-import { useDebouncedState, useDebouncedValue } from "@mantine/hooks";
+import { useDebouncedState, useDebouncedValue, useSessionStorage } from "@mantine/hooks";
+import { fetchAll } from "./kdb";
 
 export default function Home() {
+  const [table, setTable] = useState<string | null>("items");
   const [view, setView] = useState("list");
+
 
   const [sort, setSort] = useState({
     columnAccessor: 'id',
@@ -21,35 +24,47 @@ export default function Home() {
   })
   const [filters, setFilters] = useState<FilterSet>({} as FilterSet)
 
-  const items = useLiveQuery(async () => {
-    var results = await db.item.filter((item: Item) => applyFilters(item, filters)).sortBy(sort.columnAccessor)
-    if (sort.direction == 'desc') {
-      results.reverse()
-    }
-    return results
-  }, [filters, sort])
+  useEffect(() => {
+    fetchAll()
+  })
+
+  const [items, setItems] = useSessionStorage<Item[]>({ key: 'items' })
+
   const [selected, setSelected] = useState([])
+  console.log(items)
 
   const collapseContext: CollapseContext | null = useContext(PageContext)
 
   return (
     <>
       <AppShell.Navbar p="sm">
-        <FilterPanel filters={filters} setFilters={setFilters}/>
+        <FilterPanel filters={filters} setFilters={setFilters} />
       </AppShell.Navbar>
       <AppShell.Main mt="md">
-        <Container>
+        <Container size="xl">
           <Stack>
             <Card p="sm" py="xs">
               <Group>
                 <Burger opened={collapseContext?.opened} onClick={collapseContext?.toggle} />
                 <SegmentedControl
+                  display="none"
                   value={view}
                   onChange={setView}
                   color="violet"
                   data={[
                     { label: <Center><IconListDetails /></Center>, value: "list" },
                     { label: <Center><IconLayoutGrid /></Center>, value: "card" },
+                  ]}
+                />
+                <Select 
+                  value={table}
+                  onChange={setTable}
+                  allowDeselect={false}
+                  variant="filled"
+                  data={[
+                    {label: "Items", value: "items" },
+                    {label: "Brands", value: "brands", disabled: true},
+                    {label: "Properties", value: "properties", disabled: true}
                   ]}
                 />
               </Group>
@@ -65,25 +80,25 @@ export default function Home() {
 
 function ItemTable({ items, selected, setSelected, sort, setSort }:
   { items: Item[], selected: Item[], setSelected: any, sort: any, setSort: any }) {
-
-  const brands = useLiveQuery(() => db.brand.toArray())
+  
+  const [brands, setBrands] = useSessionStorage<Brand[]>({key: 'brands'})
 
   const [bodyRef] = useAutoAnimate<HTMLTableSectionElement>();
   const { effectiveColumns } = useDataTableColumns<Item>({
     key: "items",
     columns: [
       {
-        accessor: 'name', title: 'Name', sortable: true, width: "20rem", resizable: true, draggable: true, render: ({ id, name, image }, idx) => (
+        accessor: 'name', title: 'Name', sortable: true, width: "20rem", resizable: true, draggable: true, render: ({ _id, name, image }, idx) => (
           <Group key={idx}>
             <Avatar src={image} radius="sm" />
-            <Anchor href={"/item/" + id}>{name}</Anchor>
+            <Anchor href={"/item/" + _id}>{name}</Anchor>
           </Group>
         )
       },
       { accessor: 'category', resizable: true, draggable: true, toggleable: true, render: ({ category }) => categoryDisplayName[category] },
       {
         accessor: 'brand_id', title: 'Brand', resizable: true, draggable: true, toggleable: true, render: ({ brand_id }) => {
-          let brand = brands?.filter((brand) => brand.id == brand_id)[0]
+          let brand = brands?.filter((brand: Brand) => brand._id == brand_id)[0]
           if (brand) {
             return (
               <Anchor href={brand.url} target="_blank" rel="noopener noreferrer">{brand.name}</Anchor>
@@ -179,8 +194,8 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
   )
 }
 
-function FilterPanel({filters, setFilters}: {filters: FilterSet, setFilters: any}) {
-  
+function FilterPanel({ filters, setFilters }: { filters: FilterSet, setFilters: any }) {
+
   // Keyword filters
   const [nameFilter, setNameFilter] = useDebouncedState("", 200)
   const [sizeFilter, setSizeFilter] = useDebouncedState("", 200)
@@ -193,30 +208,30 @@ function FilterPanel({filters, setFilters}: {filters: FilterSet, setFilters: any
 
   // Membership filters
   const [categoryFilter, setCategoryFilter] = useState<Category[]>(["dildo", "anal", "bdsm", "clothing", "cosmetic"])
-  
+
   useEffect(changeFilters, [nameFilter, sizeFilter, colorFilter, ratingFilter, priceFilter, purchaseDateFilter])
 
   function changeFilters() {
     var newFilters: FilterSet = {}
 
     // Keyword filters
-    newFilters["name"] = [{keyword: nameFilter}]
-    newFilters["user_size"] = [{keyword: sizeFilter}]
-    newFilters["user_color"] = [{keyword: colorFilter}]
+    newFilters["name"] = [{ keyword: nameFilter }]
+    newFilters["user_size"] = [{ keyword: sizeFilter }]
+    newFilters["user_color"] = [{ keyword: colorFilter }]
 
     // Range filters
-    newFilters["rating"] = [{operation: "geq", value: ratingFilter[0]}, {operation: "leq", value: ratingFilter[1]}] as RangeFilter[]
-    
+    newFilters["rating"] = [{ operation: "geq", value: ratingFilter[0] }, { operation: "leq", value: ratingFilter[1] }] as RangeFilter[]
+
     if (priceFilter) {
-      newFilters["price"] = [{operation: "geq", value: priceFilter[0]}, {operation: "leq", value: priceFilter[1]}] as RangeFilter[]
+      newFilters["price"] = [{ operation: "geq", value: priceFilter[0] }, { operation: "leq", value: priceFilter[1] }] as RangeFilter[]
     }
 
     if (purchaseDateFilter) {
-      newFilters["purchase_date"] = [{operation: "geq", value: purchaseDateFilter[0]}, {operation: "leq", value: purchaseDateFilter[1]}] as RangeFilter[]
+      newFilters["purchase_date"] = [{ operation: "geq", value: purchaseDateFilter[0] }, { operation: "leq", value: purchaseDateFilter[1] }] as RangeFilter[]
     }
 
     // Membership filters
-    newFilters["category"] = [{options: categoryFilter}] as MemberFilter[]
+    newFilters["category"] = [{ options: categoryFilter }] as MemberFilter[]
 
     console.log(newFilters)
     setFilters(newFilters)
@@ -224,12 +239,12 @@ function FilterPanel({filters, setFilters}: {filters: FilterSet, setFilters: any
 
   return (
     <Stack>
-      <TextInput 
-          label="Name"
-          labelProps={{fw: "bold", fz: "md"}}
-          defaultValue={nameFilter}
-          onChange={(e) => setNameFilter(e.currentTarget.value)}
-        />
+      <TextInput
+        label="Name"
+        labelProps={{ fw: "bold", fz: "md" }}
+        defaultValue={nameFilter}
+        onChange={(e) => setNameFilter(e.currentTarget.value)}
+      />
     </Stack>
   )
 }

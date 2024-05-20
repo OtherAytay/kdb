@@ -1,10 +1,9 @@
-import { MeasureMemoryMode } from "vm";
-
-export type Category = "dildo" | "anal" | "bdsm" | "clothing" | "cosmetic"
-
+export type Category = "dildo" | "anal" | "bdsm" | "clothing" | "cosmetic" // | "machine"
+export const CategoryList: Category[] = ["dildo", "anal", "bdsm", "clothing", "cosmetic"]
 export interface Item {
     // General
-    id?: number;
+    _id?: string;
+    owner_id: string;
     name: string;
     category: Category;
     brand_id?: number;
@@ -28,7 +27,8 @@ export interface Item {
 }
 
 export interface Brand {
-    id?: number;
+    _id?: string;
+    owner_id: string;
     name: string;
     url?: string;
     note?: string;

@@ -3,12 +3,14 @@ import '@mantine/core/styles.layer.css';
 import 'mantine-datatable/styles.layer.css';
 import './layout.css'
 
-import { useState } from 'react';
-import { ColorSchemeScript, MantineProvider, createTheme, Container, Group, Burger, mergeMantineTheme, DEFAULT_THEME, Badge, Text, AppShell } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { ColorSchemeScript, MantineProvider, createTheme, Container, Group, Burger, mergeMantineTheme, DEFAULT_THEME, Badge, Text, AppShell, Menu, Button } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import classes from './HeaderSimple.module.css';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { createContext } from 'react';
+import { app } from '@/app/mongo';
+import { generateColors } from '@mantine/colors-generator';
 
 const themeOverride = createTheme({
   primaryColor: "violet",
@@ -17,17 +19,21 @@ const themeOverride = createTheme({
     to: 'violet',
     deg: 45,
   },
+  colors: {
+    primary: generateColors("#7950f2"),
+  },
+  autoContrast: true,
   defaultRadius: "md"
 });
 
 export const theme = mergeMantineTheme(DEFAULT_THEME, themeOverride)
 
-export type CollapseContext = {opened: boolean, toggle: () => void}
-export const PageContext = createContext<CollapseContext| null>(null);
+export type CollapseContext = { opened: boolean, toggle: () => void }
+export const PageContext = createContext<CollapseContext | null>(null);
 
 export default function RootLayout({ children, }: Readonly<{ children: React.ReactNode }>) {
   const [opened, { toggle }] = useDisclosure();
-  
+
   return (
     <html lang="en">
       <head>
@@ -35,12 +41,12 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
       </head>
       <body>
         <MantineProvider theme={theme} defaultColorScheme='auto'>
-          <AppShell 
+          <AppShell
             header={{ height: "3.5rem", collapsed: false, offset: true }}
             navbar={{ width: 300, breakpoint: 'md', collapsed: { desktop: !opened, mobile: !opened } }}
           >
             {Navbar()}
-            <PageContext.Provider value={{opened: opened, toggle: toggle}}>{children}</PageContext.Provider>
+            <PageContext.Provider value={{ opened: opened, toggle: toggle }}>{children}</PageContext.Provider>
           </AppShell>
         </MantineProvider>
       </body>
@@ -49,10 +55,20 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
 }
 
 export function Navbar() {
+  const { push } = useRouter();
   const links = [
     { link: '/', label: 'Home' },
     { link: '/create', label: 'Create' },
   ];
+  const [userName, setUserName] = useState("")
+
+  useEffect(() => {
+    console.log(app.currentUser)
+    if (app.currentUser) {
+      var name: any = app.currentUser.customData.display_name
+      setUserName(name)
+    }
+  })
 
   const [opened, { toggle }] = useDisclosure(false);
   const [active, setActive] = useState(usePathname());
@@ -71,6 +87,42 @@ export function Navbar() {
     </a>
   ));
 
+  function redirectRegister() {
+    push('/login')
+  }
+
+  if (userName) {
+    var user = (
+      <Menu shadow="md" trigger="click-hover">
+        <Menu.Target>
+          <div>
+            <Text span visibleFrom="xs" right={0} mr="md">{userName}</Text>
+            <Text span hiddenFrom="xs">{userName}</Text>
+          </div>
+        </Menu.Target>
+
+        <Menu.Dropdown>
+          {/* <Menu.Item onClick={openSettings}>
+            Settings
+          </Menu.Item>
+          <Menu.Item onClick={reload}>
+            Refresh Data
+          </Menu.Item>
+          <Menu.Item onClick={logout}>
+            Log out
+          </Menu.Item> */}
+        </Menu.Dropdown>
+      </Menu>
+    )
+  } else {
+    var user = (
+      <div>
+        <Button variant="subtle" visibleFrom="xs" right={0} onClick={redirectRegister}>Login / Register</Button>
+        <Button variant="subtle" hiddenFrom="xs" onClick={redirectRegister}>Login / Register</Button>
+      </div>
+    )
+  }
+
   return (
     <AppShell.Header>
       <Container size="md" className={classes.inner}>
@@ -79,6 +131,7 @@ export function Navbar() {
           {items}
         </Group>
         <Burger opened={opened} onClick={toggle} hiddenFrom="xs" size="sm" />
+        {user}
       </Container>
     </AppShell.Header>
   );

@@ -1,11 +1,9 @@
-import Dexie from 'dexie';
+import Dexie, { Transaction } from 'dexie';
 //import { exportDB, importDB, importInto } from "dexie-export-import";
 import type { ExportOptions, ImportOptions } from 'dexie-export-import';
 import { Brand, Field, Item, Label, LabelCategory, LabelItem } from './kdb-types';
 import { saveAs } from './utilities';
-
 class KinkDatabase extends Dexie {
-
     item!: Dexie.Table<Item, number>;
     brand!: Dexie.Table<Brand, number>;
     property!: Dexie.Table<Field, number>;
@@ -39,7 +37,6 @@ class KinkDatabase extends Dexie {
         });
     }
 }
-
 export var db = new KinkDatabase();
 
 export async function exportKDB(progressCallback: Function | null = null) {
@@ -94,8 +91,7 @@ export async function importItems(kdbi_file: Blob, progressCallback: Function | 
     }
 }
 
-
-db.on("populate", (transaction) => {
+db.on("populate", (transaction: Transaction) => {
     // Example item + brand
     transaction.table("item").add({ id: 1, "name": "Neo Elite 7.5", "category": "dildo", "brand_id": 1, "description": "", "url": "https://blushvibe.com/products/neo-elite-neon-pink-7-5-inch-dildo-suction-cup-base-by-blush-bl-82200?variant=41964900188331", "image": "https://blushvibe.com/cdn/shop/files/dtaotuknzlk2vsexn25k_2048x2048.jpg?v=1699999049", "price": 24.04, "currency": "$", "purchase_date": "2023-11-14", "rating": 5, "rating_note": "Dual density firmness is very comfortable, comfortable intermediate size", "mf_size": "", "mf_color": "Neon Pink", "user_size": "Medium", "user_color": "Hot Pink", "property_material": "Silicone", "property_appearance": "Realistic", "property_texture": "Smooth", "property_firmness": "Dual Density", "property_alignment": "P-Spot", "feature_suction": true, "feature_harnessable": true, "dimension_total_length": 7.5, "dimension_insertable_length": 7, "dimension_head_diameter": 1.5, "dimension_body_diameter": 1.5, "dimension_knot_diameter": null })
     transaction.table("brand").add({ id: 1, "name": "Blush", "url": "https://blushvibe.com/", "note": "", "rating": 4, "rating_note": "Cheap but respectable quality sex toys" })
