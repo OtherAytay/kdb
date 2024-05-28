@@ -36,14 +36,17 @@ export interface Brand {
     rating_note?: string;
 }
 
+export type FieldType = "property" | "feature" | "dimension"
 export interface Field {
     id?: number;
     name: string;
+    type: FieldType;
     category: Category;
+    default_field?: boolean;
     description?: string;
     placeholder?: string;
 
-    options?: string[] | boolean[] | number[];
+    options?: string[]; // List of values used for this Field
 }
 
 export interface LabelCategory {
