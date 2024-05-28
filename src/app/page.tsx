@@ -31,7 +31,6 @@ export default function Home() {
   const [items, setItems] = useSessionStorage<Item[]>({ key: 'items' })
 
   const [selected, setSelected] = useState([])
-  console.log(items)
 
   const collapseContext: CollapseContext | null = useContext(PageContext)
 
@@ -43,7 +42,7 @@ export default function Home() {
       <AppShell.Main mt="md">
         <Container size="xl">
           <Stack>
-            <Card p="sm" py="xs">
+            <Card p="sm" py="xs" withBorder>
               <Group>
                 <Burger opened={collapseContext?.opened} onClick={collapseContext?.toggle} />
                 <SegmentedControl
@@ -64,7 +63,7 @@ export default function Home() {
                   data={[
                     {label: "Items", value: "items" },
                     {label: "Brands", value: "brands", disabled: true},
-                    {label: "Properties", value: "properties", disabled: true}
+                    {label: "Fields", value: "fields", disabled: true}
                   ]}
                 />
               </Group>
@@ -233,7 +232,6 @@ function FilterPanel({ filters, setFilters }: { filters: FilterSet, setFilters: 
     // Membership filters
     newFilters["category"] = [{ options: categoryFilter }] as MemberFilter[]
 
-    console.log(newFilters)
     setFilters(newFilters)
   }
 
@@ -279,7 +277,6 @@ function applyFilters(item: Item, filters: FilterSet) {
     if (!item_val) { return false }
 
     for (const filter of attr_filters) {
-      console.log(filter)
       console.log(`${item.name} passes ${filter}`)
       // Keyword filter
       if ("keyword" in filter && typeof item_val == "string") {

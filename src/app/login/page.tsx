@@ -46,7 +46,7 @@ function LoginForm({ setRegister }: { setRegister: any }) {
     })
 
     function submit() {
-        loginUser(form.values.email, form.values.password).then(() => push('/library')).catch((err) => form.setFieldError('password', "Invalid Username / Password"))
+        loginUser(form.values.email, form.values.password).then(() => push('/')).catch((err) => form.setFieldError('password', "Invalid Username / Password"))
     }
 
     return (

@@ -1,5 +1,6 @@
 'use client'
 import '@mantine/core/styles.layer.css';
+import '@mantine/dates/styles.layer.css';
 import 'mantine-datatable/styles.layer.css';
 import './layout.css'
 
@@ -9,7 +10,7 @@ import { useDisclosure } from '@mantine/hooks';
 import classes from './HeaderSimple.module.css';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext } from 'react';
-import { app } from '@/app/mongo';
+import { app, logoutUser } from '@/app/mongo';
 import { generateColors } from '@mantine/colors-generator';
 
 const themeOverride = createTheme({
@@ -63,7 +64,6 @@ export function Navbar() {
   const [userName, setUserName] = useState("")
 
   useEffect(() => {
-    console.log(app.currentUser)
     if (app.currentUser) {
       var name: any = app.currentUser.customData.display_name
       setUserName(name)
@@ -91,6 +91,17 @@ export function Navbar() {
     push('/login')
   }
 
+  function reload() {
+    sessionStorage.clear()
+    window.location.reload()
+  }
+
+  function logout() {
+    logoutUser()
+    setUserName("")
+    push('/login')
+  }
+
   if (userName) {
     var user = (
       <Menu shadow="md" trigger="click-hover">
@@ -104,13 +115,13 @@ export function Navbar() {
         <Menu.Dropdown>
           {/* <Menu.Item onClick={openSettings}>
             Settings
-          </Menu.Item>
+          </Menu.Item> */}
           <Menu.Item onClick={reload}>
             Refresh Data
           </Menu.Item>
           <Menu.Item onClick={logout}>
             Log out
-          </Menu.Item> */}
+          </Menu.Item>
         </Menu.Dropdown>
       </Menu>
     )
