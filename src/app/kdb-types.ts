@@ -4,15 +4,15 @@ export interface Item {
     // General
     _id?: string;
     owner_id: string;
-    name: string;
     category: Category;
-    brand_id?: number;
-    description?: string;
+    name: string;
+    brand_id?: string;
     url?: string;
     image?: string;
-    purchase_date?: string;
     price?: number;
-    currency?: string;
+    purchase_date?: Date;
+    description?: string;
+    // currency?: string;
     rating?: number;
     rating_note?: string;
     manufacturer_size?: string;

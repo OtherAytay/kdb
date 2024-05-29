@@ -4,7 +4,6 @@ import { IconLayoutGrid, IconListDetails, IconTextCaption } from "@tabler/icons-
 import { useLiveQuery } from "dexie-react-hooks";
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import { useContext, useEffect, useState } from "react";
-import { db } from "./db";
 import { Brand, Category, Item } from "./kdb-types";
 import { categoryDisplayName, displayCurrency, displayDate } from "./utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react'
@@ -26,7 +25,7 @@ export default function Home() {
 
   useEffect(() => {
     fetchAll()
-  })
+  }, [])
 
   const [items, setItems] = useSessionStorage<Item[]>({ key: 'items' })
 
@@ -180,7 +179,7 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
       selectedRecords={selected}
       onSelectedRecordsChange={setSelected}
       selectionCheckboxProps={{ radius: "sm" }}
-      idAccessor="id"
+      idAccessor="_id"
 
       records={items}
       sortStatus={sort}

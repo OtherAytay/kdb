@@ -1,15 +1,19 @@
 import { app } from "../app/mongo";
-import { Item } from "./kdb-types";
+import { Field, Item } from "./kdb-types";
 
 const ClusterName = 'mongodb-atlas'
+const DBName = 'kink_db'
+
+/* --- Retrieval --- */
 
 export async function fetchAll() {
     await fetchItems()
     await fetchBrands()
+    await fetchFields()
 }
 
 export async function fetchItems() {
-    const db = app.currentUser?.mongoClient(ClusterName).db('kink_db')
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
     if (db) {
         const items = db.collection('items')
@@ -22,8 +26,25 @@ export async function fetchItems() {
     return Promise.reject()
 }
 
+export async function createItem(item: Item) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const items = db.collection('items')
+
+        const inserted = await items.insertOne(item)
+        if (inserted) {
+            let store = JSON.parse(sessionStorage["items"])
+            store.push(item)
+            sessionStorage["items"] = JSON.stringify(store)
+        }
+        return inserted
+    }
+    return Promise.reject()
+}
+
 export async function fetchBrands() {
-    const db = app.currentUser?.mongoClient(ClusterName).db('kink_db')
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
     if (db) {
         const brands = db.collection('brands')
@@ -32,6 +53,20 @@ export async function fetchBrands() {
 
         sessionStorage["brands"] = JSON.stringify(allBrands)
         return allBrands
+    }
+    return Promise.reject()
+}
+
+export async function fetchFields() {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db) {
+        const fields = db.collection('fields')
+    
+        const allFields: Field[] = await fields.find()
+
+        sessionStorage["fields"] = JSON.stringify(allFields)
+        return allFields
     }
     return Promise.reject()
 }
