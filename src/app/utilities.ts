@@ -6,8 +6,9 @@ export const categoryDisplayName = {
     "cosmetic": "Cosmetic",
 }
 
-export function displayDate(date: string) {
-    return `${date.slice(5,7)}/${date.slice(8,10)}/${date.slice(0,4)}`
+export function displayDate(date: Date) {
+    let dateString = date.toString()
+    return `${dateString.slice(5,7)}/${dateString.slice(8,10)}/${dateString.slice(0,4)}`
 }
 
 export function toDBName(displayName: string) {

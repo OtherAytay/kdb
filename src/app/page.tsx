@@ -167,8 +167,8 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
           }
         }
       },
-      { accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ price }) => <Text>{displayCurrency(price)}</Text> },
-      { accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ purchase_date }) => <Text>{displayDate(purchase_date)}</Text> },
+      { accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ price }) => price ? <Text>{displayCurrency(price)}</Text> : null },
+      { accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ purchase_date }) => purchase_date ? <Text>{displayDate(purchase_date)}</Text> : null },
       { accessor: 'user_size', resizable: true, draggable: true, toggleable: true },
       { accessor: 'user_color', resizable: true, draggable: true, toggleable: true }
     ]
