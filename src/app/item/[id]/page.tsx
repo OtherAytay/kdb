@@ -42,7 +42,7 @@ export default function Home({ params }: { params: { id: string } }) {
                     <GeneralInfoCard item={item} brand={brand} />
                 </Group>
                 <Group grow align="start" justify="center">
-                    
+
                 </Group>
             </Container>
         </AppShell.Main>
@@ -51,6 +51,23 @@ export default function Home({ params }: { params: { id: string } }) {
 }
 
 function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
+
+    let brandDisplay = (<Title ta="center" order={2}><Text fz="h4">{categoryDisplayName[item.category]}</Text></Title>)
+    if (brand) {
+        brandDisplay = (<Title ta="center" order={2}><Text fz="h4">{categoryDisplayName[item.category]} by <Anchor href={brand.url} inherit>{brand.name}</Anchor></Text></Title>)
+    }
+
+    let purchase = null
+    if (item.purchase_date || item.price) {
+        let purchaseDate = item.purchase_date ? <Text span>on <Text span c={fieldColorOptions["general"]}>{displayDate(item.purchase_date)}</Text></Text> : null
+        let price = item.price ? <Text span>for <Text c="green" span>{item.currency || "$"}{item.price}</Text></Text> : null
+
+        purchase = (
+            <Card.Section withBorder inheritPadding p="xs">
+                <Text ta="center">Purchased {purchaseDate} {price}</Text>
+            </Card.Section>
+        )
+    }
 
     let description = null
     if (item.description) {
@@ -119,11 +136,9 @@ function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
         <Card withBorder>
             <Card.Section withBorder inheritPadding p="xs">
                 <Title ta="center" order={1}><Text fz="h2" c={fieldColorOptions["general"]}>{item.name}</Text></Title>
-                <Title ta="center" order={2}><Text fz="h4">{categoryDisplayName[item.category]} by <Anchor href={brand.url} inherit>{brand.name}</Anchor></Text></Title>
+                {brandDisplay}
             </Card.Section>
-            <Card.Section withBorder inheritPadding p="xs">
-                <Text ta="center">Purchased on <Text span c={fieldColorOptions["general"]}>{displayDate(item.purchase_date)}</Text> for <Text c="green" span>{item.currency || "$"}{item.price}</Text></Text>
-            </Card.Section>
+            {purchase}
             {description}
             {sizesColors}
             {rating}
