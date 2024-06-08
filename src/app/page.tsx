@@ -1,19 +1,20 @@
 'use client'
-import { Avatar, Text, Card, Center, Container, Group, SegmentedControl, Stack, Anchor, AppShell, Burger, HoverCard, Badge, ThemeIcon, Button, TextInput, Select } from "@mantine/core";
-import { IconLayoutGrid, IconListDetails, IconTextCaption } from "@tabler/icons-react";
-import { useLiveQuery } from "dexie-react-hooks";
+import { Avatar, Text, Card, Center, Container, Group, SegmentedControl, Stack, Anchor, AppShell, Burger, HoverCard, Badge, ThemeIcon, Button, TextInput, Select, Menu } from "@mantine/core";
+import { IconCaretDownFilled, IconLayoutGrid, IconListDetails, IconPencil, IconStarFilled, IconStarOff, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
+import _ from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { Brand, Category, Item } from "./kdb-types";
-import { categoryDisplayName, displayCurrency, displayDate } from "./utilities";
+import { categoryDisplayName, displayCurrency, displayDate } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react'
 
 import { PageContext, CollapseContext } from "./layout";
-import { useDebouncedState, useDebouncedValue, useSessionStorage } from "@mantine/hooks";
+import { useDebouncedState, useSessionStorage } from "@mantine/hooks";
 import { fetchAll } from "./kdb";
 
 export default function Home() {
-  const [table, setTable] = useState<string | null>("items");
+  type TableType = "items" | "brands" | "fields"
+  const [table, setTable] = useState<TableType>("items");
   const [view, setView] = useState("list");
 
 
@@ -22,13 +23,12 @@ export default function Home() {
     direction: 'asc',
   })
   const [filters, setFilters] = useState<FilterSet>({} as FilterSet)
-
+  const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', defaultValue: [], getInitialValueInEffect: true })
+  
   useEffect(() => {
-    fetchAll()
+    fetchAll().then(() => setItems(JSON.parse(sessionStorage["items"])))
   }, [])
-
-  const [items, setItems] = useSessionStorage<Item[]>({ key: 'items' })
-
+  
   const [selected, setSelected] = useState([])
 
   const collapseContext: CollapseContext | null = useContext(PageContext)
@@ -54,32 +54,51 @@ export default function Home() {
                     { label: <Center><IconLayoutGrid /></Center>, value: "card" },
                   ]}
                 />
-                <Select 
+                <Select
                   value={table}
-                  onChange={setTable}
+                  onChange={(value) => setTable(value as TableType)}
                   allowDeselect={false}
                   variant="filled"
+                  maw={100}
                   data={[
-                    {label: "Items", value: "items" },
-                    {label: "Brands", value: "brands", disabled: true},
-                    {label: "Fields", value: "fields", disabled: true}
+                    { label: "Items", value: "items" },
+                    { label: "Brands", value: "brands", disabled: true },
+                    { label: "Fields", value: "fields", disabled: true }
                   ]}
                 />
+                <Menu>
+                  <Menu.Target>
+                    <Button disabled={selected.length == 0}>Actions <IconCaretDownFilled /></Button>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    <Menu.Item color="red" leftSection={<IconTrash size={16}/>}>Delete</Menu.Item>
+
+                    <Menu.Divider />
+                    <Menu.Label>Labels</Menu.Label>
+                    <Menu.Item color="yellow" disabled leftSection={<IconTag />}>Add Label</Menu.Item>
+                    <Menu.Item color="yellow" disabled leftSection={<IconTagOff />}>Remove Label</Menu.Item>
+
+                    <Menu.Divider />
+                    <Menu.Label>Bulk Edit</Menu.Label>
+                    <Menu.Item color="blue" disabled leftSection={<IconPencil size={16} />}>Edit Field</Menu.Item>
+                  </Menu.Dropdown>
+                </Menu>
               </Group>
             </Card>
-            {view == "list" && items ? <ItemTable items={items} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
+            {view == "list" ? <ItemTable items={items} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
           </Stack>
         </Container>
       </AppShell.Main>
     </>
-
   );
 }
 
 function ItemTable({ items, selected, setSelected, sort, setSort }:
   { items: Item[], selected: Item[], setSelected: any, sort: any, setSort: any }) {
-  
-  const [brands, setBrands] = useSessionStorage<Brand[]>({key: 'brands'})
+
+  const sortedItems = useMemo(() => sort.direction == "asc" ? _.sortBy(items, sort.columnAccessor) : _.sortBy(items, sort.columnAccessor).toReversed(), [items, sort])
+
+  const [brands, setBrands] = useSessionStorage<Brand[]>({ key: 'brands' })
 
   const [bodyRef] = useAutoAnimate<HTMLTableSectionElement>();
   const { effectiveColumns } = useDataTableColumns<Item>({
@@ -134,11 +153,7 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
             return (
               <HoverCard width="15rem" >
                 <HoverCard.Target>
-                  <Center>
-                    <Badge size="lg" radius="sm" color="yellow.5">
-                      <Text fw="bold">{rating}</Text>
-                    </Badge>
-                  </Center>
+                  <RatingBadge rating={rating} />
                 </HoverCard.Target>
                 <HoverCard.Dropdown>
                   <Text>{rating_note}</Text>
@@ -147,11 +162,7 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
             )
           } else {
             return (
-              <Center>
-                <Badge size="lg" radius="sm" color="yellow.5">
-                  <Text fw="bold">{rating}</Text>
-                </Badge>
-              </Center>
+              <RatingBadge rating={rating} />
             )
           }
         }
@@ -181,7 +192,7 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
       selectionCheckboxProps={{ radius: "sm" }}
       idAccessor="_id"
 
-      records={items}
+      records={sortedItems}
       sortStatus={sort}
       onSortStatusChange={setSort}
 
@@ -190,6 +201,31 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
       storeColumnsKey="items"
     />
   )
+}
+
+function RatingBadge({ rating }: { rating: number | undefined }) {
+  if (rating && rating > 0) {
+    return (
+      <Center>
+        <Badge size="lg" radius="sm" color="yellow.5">
+          <Group gap={1}>
+            <Text fw="bold">{rating}</Text>
+            <IconStarFilled size={16} />
+          </Group>
+        </Badge>
+      </Center>
+    )
+  } else {
+    return (
+      <Center>
+        <Badge size="lg" radius="sm" color="red">
+          <Center>
+            <IconStarOff size={16} />
+          </Center>
+        </Badge>
+      </Center>
+    )
+  }
 }
 
 function FilterPanel({ filters, setFilters }: { filters: FilterSet, setFilters: any }) {
