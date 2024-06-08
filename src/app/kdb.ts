@@ -1,5 +1,5 @@
 import { app } from "../app/mongo";
-import { Field, Item } from "./kdb-types";
+import { Brand, Field, Item } from "./kdb-types";
 
 const ClusterName = 'mongodb-atlas'
 const DBName = 'kink_db'
@@ -13,6 +13,8 @@ export async function fetchAll() {
 }
 
 export async function fetchItems() {
+    if ("items" in sessionStorage) { return }
+    
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
     if (db) {
@@ -35,7 +37,7 @@ export async function createItem(item: Item) {
         const inserted = await items.insertOne(item)
         if (inserted) {
             let store = JSON.parse(sessionStorage["items"])
-            store.push(item)
+            store.push({...item, _id: inserted.insertedId })
             sessionStorage["items"] = JSON.stringify(store)
         }
         return inserted
@@ -44,6 +46,8 @@ export async function createItem(item: Item) {
 }
 
 export async function fetchBrands() {
+    if ("brands" in sessionStorage) { return }
+
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
     if (db) {
@@ -57,7 +61,26 @@ export async function fetchBrands() {
     return Promise.reject()
 }
 
+export async function createBrand(brand: Brand) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const brands = db.collection('brands')
+
+        const inserted = await brands.insertOne(brand)
+        if (inserted) {
+            let store = JSON.parse(sessionStorage["brands"])
+            store.push({...brand, _id: inserted.insertedId })
+            sessionStorage["brands"] = JSON.stringify(store)
+        }
+        return inserted
+    }
+    return Promise.reject()
+}
+
 export async function fetchFields() {
+    if ("fields" in sessionStorage) { return }
+
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
     if (db) {
@@ -67,6 +90,23 @@ export async function fetchFields() {
 
         sessionStorage["fields"] = JSON.stringify(allFields)
         return allFields
+    }
+    return Promise.reject()
+}
+
+export async function createField(field: Field) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const fields = db.collection('fields')
+
+        const inserted = await fields.insertOne(field)
+        if (inserted) {
+            let store = JSON.parse(sessionStorage["fields"])
+            store.push({...field, _id: inserted.insertedId })
+            sessionStorage["fields"] = JSON.stringify(store)
+        }
+        return inserted
     }
     return Promise.reject()
 }

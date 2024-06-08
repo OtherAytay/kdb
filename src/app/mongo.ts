@@ -56,7 +56,7 @@ export async function logoutUser() {
 
 /* User Creation Default Fields */
 
-const defaultProperties: Field[] = [
+const defaultProperties: any[] = [
     { type: "property", default_field: true, name: "type", description: "e.g. Collar, mouth gag, nipple toy", category: "bdsm", placeholder: "Chastity" },
     { type: "property", default_field: true, name: "subtype", description: "e.g. Ball gag, dildo gag, open gag", category: "bdsm", placeholder: "Bar gag" },
     { type: "property", default_field: true, name: "type", description: "e.g. Top, bottom, panties, bra", category: "clothing", placeholder: "Bodysuit" },
@@ -82,7 +82,7 @@ const defaultProperties: Field[] = [
     { type: "property", default_field: true, name: "neckline", description: "e.g. V, square, halter", category: "clothing", placeholder: "Round" },
 ]
 
-const defaultFeatures: Field[] = [
+const defaultFeatures: any[] = [
     { type: "feature", default_field: true, name: "balls", description: "Has testicles", category: "dildo" },
     { type: "feature", default_field: true, name: "suction", description: "Has suction cup base", category: "dildo" },
     { type: "feature", default_field: true, name: "suction", description: "Has suction cup base", category: "anal" },
@@ -93,8 +93,8 @@ const defaultFeatures: Field[] = [
     { type: "feature", default_field: true, name: "e_stim", description: "Is e-stim compatible", category: "dildo" },
     { type: "feature", default_field: true, name: "e_stim", description: "Is e-stim compatible", category: "anal" },
     { type: "feature", default_field: true, name: "squirting", description: "Has squirting cum tube", category: "dildo" },
-    { type: "feature", default_field: true, name: "inflatable", description: "an be inflated", category: "dildo" },
-    { type: "feature", default_field: true, name: "inflatable", description: "an be inflated", category: "anal" },
+    { type: "feature", default_field: true, name: "inflatable", description: "Can be inflated", category: "dildo" },
+    { type: "feature", default_field: true, name: "inflatable", description: "Can be inflated", category: "anal" },
     { type: "feature", default_field: true, name: "vac_u_lock", description: "Is Vac-U-Lock compatible", category: "dildo" },
     { type: "feature", default_field: true, name: "vac_u_lock", description: "Is Vac-U-Lock compatible", category: "anal" },
     { type: "feature", default_field: true, name: "harnessable", description: "Is harness compatible", category: "dildo" },
@@ -109,7 +109,7 @@ const defaultFeatures: Field[] = [
     { type: "feature", default_field: true, name: "breathable", description: "Has holes for breathability", category: "bdsm" },
 ]
 
-const defaultDimensions: Field[] = [
+const defaultDimensions: any[] = [
     { type: "dimension", default_field: true, name: "total_length", description: "Length including base", category: "dildo" },
     { type: "dimension", default_field: true, name: "total_length", description: "Length including base", category: "anal" },
     { type: "dimension", default_field: true, name: "insertable_length", description: "Length excluding base", category: "dildo" },

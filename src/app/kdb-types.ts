@@ -12,7 +12,7 @@ export interface Item {
     price?: number;
     purchase_date?: Date;
     description?: string;
-    // currency?: string;
+    currency?: string;
     rating?: number;
     rating_note?: string;
     manufacturer_size?: string;
@@ -39,6 +39,7 @@ export interface Brand {
 export type FieldType = "property" | "feature" | "dimension"
 export interface Field {
     id?: number;
+    owner_id: string;
     name: string;
     type: FieldType;
     category: Category;
