@@ -6,20 +6,20 @@ export const categoryDisplayName = {
     "cosmetic": "Cosmetic",
 }
 
-export function displayDate(date) {
+export function displayDate(date: string) {
     return `${date.slice(5,7)}/${date.slice(8,10)}/${date.slice(0,4)}`
 }
 
-export function toDBName(displayName) {
+export function toDBName(displayName: string) {
     return displayName.trim().replaceAll(" ", "_").replaceAll("-", "_").toLowerCase()
 }
 
 
-export function toDisplayName(dbName) {
+export function toDisplayName(dbName: string) {
     return dbName.trim().replaceAll("_", " ").split(" ").map((word) => word.slice(0, 1).toUpperCase() + word.slice(1)).join(' ')
 }
 
-export function displayCurrency(value) {
+export function displayCurrency(value: number) {
     let USDollar = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: 'USD',
@@ -27,7 +27,7 @@ export function displayCurrency(value) {
     return USDollar.format(value)
 }
 
-export function saveAs(content, fileName) {
+export function saveAs(content: any, fileName: string) {
     const a = document.createElement("a");
     const isBlob = content.toString().indexOf("Blob") > -1;
     let url = content;
