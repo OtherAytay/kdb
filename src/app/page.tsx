@@ -1,19 +1,20 @@
 'use client'
-import { Avatar, Text, Card, Center, Container, Group, SegmentedControl, Stack, Anchor, AppShell, Burger, HoverCard, Badge, ThemeIcon, Button, TextInput, Select, Menu } from "@mantine/core";
+import { categoryDisplayName, displayCurrency, displayDate } from "@/app/utilities";
+import { useAutoAnimate } from '@formkit/auto-animate/react';
+import { Anchor, AppShell, Avatar, Badge, Burger, Button, Card, Center, Container, Group, HoverCard, Menu, Modal, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
 import { IconCaretDownFilled, IconLayoutGrid, IconListDetails, IconPencil, IconStarFilled, IconStarOff, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
 import _ from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { Brand, Category, Item } from "./kdb-types";
-import { categoryDisplayName, displayCurrency, displayDate } from "@/app/utilities";
-import { useAutoAnimate } from '@formkit/auto-animate/react'
 
-import { PageContext, CollapseContext } from "./layout";
-import { useDebouncedState, useSessionStorage } from "@mantine/hooks";
-import { fetchAll } from "./kdb";
+import { useDebouncedState, useDisclosure, useSessionStorage } from "@mantine/hooks";
+import { deleteItems, fetchAll } from "./kdb";
+import { CollapseContext, PageContext } from "./layout";
+
+type TableType = "items" | "brands" | "fields"
 
 export default function Home() {
-  type TableType = "items" | "brands" | "fields"
   const [table, setTable] = useState<TableType>("items");
   const [view, setView] = useState("list");
 
@@ -23,15 +24,28 @@ export default function Home() {
     direction: 'asc',
   })
   const [filters, setFilters] = useState<FilterSet>({} as FilterSet)
-  const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', defaultValue: [], getInitialValueInEffect: true })
-  
+  const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true })
+
   useEffect(() => {
     fetchAll().then(() => setItems(JSON.parse(sessionStorage["items"])))
   }, [])
-  
+
   const [selected, setSelected] = useState([])
+  const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
+  const [deleteLoading, deleteLoadingHandlers] = useDisclosure(false)
 
   const collapseContext: CollapseContext | null = useContext(PageContext)
+
+  function deleteSelected() {
+    deleteLoadingHandlers.open()
+    if (table == "items") {
+      deleteItems(selected).then(() => {
+        setItems(JSON.parse(sessionStorage["items"]))
+        confirmDeleteHandlers.close()
+        deleteLoadingHandlers.close()
+      })
+    }
+  }
 
   return (
     <>
@@ -68,10 +82,10 @@ export default function Home() {
                 />
                 <Menu>
                   <Menu.Target>
-                    <Button disabled={selected.length == 0}>Actions <IconCaretDownFilled /></Button>
+                    <Button loading={deleteLoading} disabled={selected.length == 0}>Actions <IconCaretDownFilled /></Button>
                   </Menu.Target>
                   <Menu.Dropdown>
-                    <Menu.Item color="red" leftSection={<IconTrash size={16}/>}>Delete</Menu.Item>
+                    <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={confirmDeleteHandlers.open}>Delete</Menu.Item>
 
                     <Menu.Divider />
                     <Menu.Label>Labels</Menu.Label>
@@ -88,6 +102,7 @@ export default function Home() {
             {view == "list" ? <ItemTable items={items} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
           </Stack>
         </Container>
+        <ConfirmDeleteModal type={table} count={selected.length} deleteHandler={deleteSelected} opened={confirmDelete} onClose={confirmDeleteHandlers.close} />
       </AppShell.Main>
     </>
   );
@@ -340,4 +355,20 @@ function applyFilters(item: Item, filters: FilterSet) {
     }
   }
   return pass
+}
+
+function ConfirmDeleteModal({ type, count, deleteHandler, opened, onClose }: { type: TableType, count: number, deleteHandler: any, opened: boolean, onClose: any }) {
+
+  return (
+    <Modal opened={opened} onClose={onClose} title={<Title order={2} fz="h3" tt="capitalize">{`Delete ${type}`}</Title>} >
+      <Stack>
+        <Text>
+          Please confirm that you would like to delete <strong>{count} {type}</strong>.
+          This action <strong>cannot</strong> be undone
+        </Text>
+        <Button color="red" leftSection={<IconTrash />} onClick={deleteHandler}>Delete</Button>
+      </Stack>
+
+    </Modal>
+  )
 }
