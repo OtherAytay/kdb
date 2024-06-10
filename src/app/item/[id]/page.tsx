@@ -1,11 +1,12 @@
 'use client'
 import { fetchAll } from "@/app/kdb"
-import { Brand, Item } from "@/app/kdb-types"
+import { Brand, Field, Item } from "@/app/kdb-types"
 import { categoryDisplayName, displayDate } from "@/app/utilities"
-import { Container, Card, AppShell, Group, Button, Image, Title, Text, Anchor, SimpleGrid, Stack, Rating, Center } from "@mantine/core"
+import { Container, Card, AppShell, Group, Button, Image, Title, Text, Anchor, SimpleGrid, Stack, Rating, Center, useComputedColorScheme, Table } from "@mantine/core"
 import { useSessionStorage } from "@mantine/hooks"
 import { IconPencil, IconTrash } from "@tabler/icons-react"
 import { count } from "console"
+import { useRouter } from "next/navigation"
 import { useEffect, useMemo } from "react"
 
 const fieldColorOptions = {
@@ -16,16 +17,17 @@ const fieldColorOptions = {
 }
 
 export default function Home({ params }: { params: { id: string } }) {
-    const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', defaultValue: [], getInitialValueInEffect: true })
-    const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands", defaultValue: [], getInitialValueInEffect: true })
+    const { push } = useRouter();
+
+    const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true })
+    const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands", getInitialValueInEffect: true })
 
     useEffect(() => {
         fetchAll().then(() => setItems(JSON.parse(sessionStorage["items"])))
     }, [])
 
-    const item = useMemo(() => items.filter((i) => i._id == params.id)[0], [items, params])
-    const brand = useMemo(() => brands.filter((b) => b._id == item.brand_id)[0], [item])
-    console.log(item)
+    const item = useMemo(() => items?.filter((i) => i._id == params.id)[0], [items, params])
+    const brand = useMemo(() => brands?.filter((b) => b._id == item.brand_id)[0], [item])
 
     if (!item) { return }
     return (
@@ -33,17 +35,19 @@ export default function Home({ params }: { params: { id: string } }) {
             <Container>
                 <Card withBorder p="xs" mb="md">
                     <Group justify="end">
-                        <Button color="blue" leftSection={<IconPencil />}>Edit</Button>
+                        <Button color="blue" leftSection={<IconPencil />} component="a" href={`/item/edit/${params.id}`}>Edit</Button>
                         <Button variant="outline" color="red" leftSection={<IconTrash />}>Delete</Button>
                     </Group>
                 </Card>
-                <Group grow align="start" justify="center">
+                <Group grow align="start" justify="center" mb="md">
                     <Image w="auto" maw={333} radius="md" src={item.image} />
                     <GeneralInfoCard item={item} brand={brand} />
                 </Group>
-                <Group grow align="start" justify="center">
-
-                </Group>
+                <SimpleGrid cols={{ base: 1, sm: 3 }} mb="md">
+                    <PropertyCard item={item} />
+                    <FeatureCard item={item} />
+                    <DimensionCard item={item} />
+                </SimpleGrid>
             </Container>
         </AppShell.Main>
 
@@ -51,6 +55,7 @@ export default function Home({ params }: { params: { id: string } }) {
 }
 
 function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
+    const colorScheme = useComputedColorScheme()
 
     let brandDisplay = (<Title ta="center" order={2}><Text fz="h4">{categoryDisplayName[item.category]}</Text></Title>)
     if (brand) {
@@ -109,7 +114,7 @@ function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
         }
 
         sizesColors = (
-            <Card.Section withBorder inheritPadding p="xs">
+            <Card.Section withBorder inheritPadding p="xs" >
                 <SimpleGrid cols={{ base: 1, sm: [manufacturer, user].reduce((acc, curr) => curr ? ++acc : acc, 0) }}>
                     {manufacturer}
                     {user}
@@ -133,15 +138,103 @@ function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
     }
 
     return (
-        <Card withBorder>
+        <Card withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
             <Card.Section withBorder inheritPadding p="xs">
-                <Title ta="center" order={1}><Text fz="h2" c={fieldColorOptions["general"]}>{item.name}</Text></Title>
+                <Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title>
                 {brandDisplay}
             </Card.Section>
             {purchase}
             {description}
             {sizesColors}
             {rating}
+        </Card>
+    )
+}
+
+function PropertyCard({ item }: { item: Item }) {
+    const colorScheme = useComputedColorScheme()
+    const propertyColor = fieldColorOptions["property"]
+
+    type Property = [string, any]
+    const properties: Property[] = Object.entries(item).filter(([key, value]) => key.startsWith("property_"))
+
+    return (
+        <Card withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
+            <Card.Section withBorder p="sm">
+                <Title ta="center" order={2}><Text fz="h3" fw="bold" c={propertyColor}>Properties</Text></Title>
+            </Card.Section>
+            <Card.Section>
+                <Table withColumnBorders withTableBorder>
+                    <Table.Tbody>
+                        {properties.map((p: Property) => (
+                            <Table.Tr key={p[0]}>
+                                <Table.Td tt="capitalize" ta="end" c={propertyColor}>{p[0].replace("property", "").replaceAll("_", " ")}</Table.Td>
+                                <Table.Td>{p[1]}</Table.Td>
+                            </Table.Tr>
+                        ))}
+                    </Table.Tbody>
+                </Table>
+            </Card.Section>
+
+        </Card>
+    )
+}
+
+function FeatureCard({ item }: { item: Item }) {
+    const colorScheme = useComputedColorScheme()
+    const featureColor = fieldColorOptions["feature"]
+
+    type Feature = [string, any]
+    const features: Feature[] = Object.entries(item).filter(([key, value]) => key.startsWith("feature_"))
+    const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields", getInitialValueInEffect: true })
+
+    return (
+        <Card withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
+            <Card.Section withBorder p="sm">
+                <Title ta="center" order={2}><Text fz="h3" fw="bold" c={featureColor}>Features</Text></Title>
+            </Card.Section>
+            <Card.Section>
+                <Table withColumnBorders withTableBorder>
+                    <Table.Tbody>
+                        {features.map((f: Feature) => (
+                            <Table.Tr key={f[0]}>
+                                <Table.Td tt="capitalize" ta="end" c={featureColor}>{f[0].replace("feature_", "").replaceAll("_", " ")}</Table.Td>
+                                <Table.Td>{fields?.filter((fd: Field) => fd.name == f[0].replace("feature_", ""))[0].description}</Table.Td>
+                            </Table.Tr>
+                        ))}
+                    </Table.Tbody>
+                </Table>
+            </Card.Section>
+
+        </Card>
+    )
+}
+
+function DimensionCard({ item }: { item: Item }) {
+    const colorScheme = useComputedColorScheme()
+    const dimensionColor = fieldColorOptions["dimension"]
+
+    type Dimension = [string, any]
+    const properties: Dimension[] = Object.entries(item).filter(([key, value]) => key.startsWith("dimension_"))
+
+    return (
+        <Card withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
+            <Card.Section withBorder p="sm">
+                <Title ta="center" order={2}><Text fz="h3" fw="bold" c={dimensionColor}>Properties</Text></Title>
+            </Card.Section>
+            <Card.Section>
+                <Table withColumnBorders withTableBorder>
+                    <Table.Tbody>
+                        {properties.map((d: Dimension) => (
+                            <Table.Tr key={d[0]}>
+                                <Table.Td tt="capitalize" ta="end" c={dimensionColor}>{d[0].replace("dimension_", "").replaceAll("_", " ")}</Table.Td>
+                                <Table.Td>{d[1] ? `${d[1].toFixed(2)} in` : ""}</Table.Td>
+                            </Table.Tr>
+                        ))}
+                    </Table.Tbody>
+                </Table>
+            </Card.Section>
+
         </Card>
     )
 }
