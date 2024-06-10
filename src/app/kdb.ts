@@ -13,13 +13,13 @@ export async function fetchAll() {
 }
 
 export async function fetchItems() {
-    if ("items" in sessionStorage) { return }
-    
+    if ("items" in sessionStorage) { return Promise.reject() }
+
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
     if (db) {
         const items = db.collection('items')
-    
+
         const allItems: Item[] = await items.find()
 
         sessionStorage["items"] = JSON.stringify(allItems)
@@ -37,7 +37,7 @@ export async function createItem(item: Item) {
         const inserted = await items.insertOne(item)
         if (inserted) {
             let store = JSON.parse(sessionStorage["items"])
-            store.push({...item, _id: inserted.insertedId })
+            store.push({ ...item, _id: inserted.insertedId })
             sessionStorage["items"] = JSON.stringify(store)
         }
         return inserted
@@ -45,14 +45,55 @@ export async function createItem(item: Item) {
     return Promise.reject()
 }
 
+export async function editItem(id: string, item: Item) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const items = db.collection('items')
+
+        console.log(id)
+        console.log(item)
+
+        const replaced = await items.findOneAndReplace({ _id: {$oid: id} }, item)
+
+        if (replaced) {
+            let store = JSON.parse(sessionStorage["items"])
+            store = store.filter((i: Item) => i._id != id)
+            store.push({_id: id, ...item})
+            sessionStorage["items"] = JSON.stringify(store)
+        }
+        return replaced
+    }
+    return Promise.reject()
+}
+
+export async function deleteItems(deleteItems: Item[]) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const items = db.collection('items')
+
+        const itemIds: string[] = deleteItems.map((i: Item) => i._id as string)
+        const deleted = await items.deleteMany({ _id: { $in: itemIds.map((id: string) => { return { $oid: id } }) } })
+
+        if (deleted.deletedCount > 0) {
+            let store = JSON.parse(sessionStorage["items"])
+            store = store.filter((item: Item) => !itemIds.includes(item._id as string))
+            sessionStorage["items"] = JSON.stringify(store)
+        }
+        return deleted
+    }
+    return Promise.reject()
+}
+
 export async function fetchBrands() {
-    if ("brands" in sessionStorage) { return }
+    if ("brands" in sessionStorage) { return Promise.reject() }
 
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
     if (db) {
         const brands = db.collection('brands')
-    
+
         const allBrands: Item[] = await brands.find()
 
         sessionStorage["brands"] = JSON.stringify(allBrands)
@@ -70,7 +111,7 @@ export async function createBrand(brand: Brand) {
         const inserted = await brands.insertOne(brand)
         if (inserted) {
             let store = JSON.parse(sessionStorage["brands"])
-            store.push({...brand, _id: inserted.insertedId })
+            store.push({ ...brand, _id: inserted.insertedId })
             sessionStorage["brands"] = JSON.stringify(store)
         }
         return inserted
@@ -79,13 +120,13 @@ export async function createBrand(brand: Brand) {
 }
 
 export async function fetchFields() {
-    if ("fields" in sessionStorage) { return }
+    if ("fields" in sessionStorage) { return Promise.reject() }
 
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
     if (db) {
         const fields = db.collection('fields')
-    
+
         const allFields: Field[] = await fields.find()
 
         sessionStorage["fields"] = JSON.stringify(allFields)
@@ -103,7 +144,7 @@ export async function createField(field: Field) {
         const inserted = await fields.insertOne(field)
         if (inserted) {
             let store = JSON.parse(sessionStorage["fields"])
-            store.push({...field, _id: inserted.insertedId })
+            store.push({ ...field, _id: inserted.insertedId })
             sessionStorage["fields"] = JSON.stringify(store)
         }
         return inserted

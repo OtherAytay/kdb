@@ -11,6 +11,7 @@ export interface Item {
     image?: string;
     price?: number;
     purchase_date?: Date;
+    wishlist?: boolean;
     description?: string;
     currency?: string;
     rating?: number;

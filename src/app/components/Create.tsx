@@ -1,16 +1,14 @@
-'use client'
-import { ActionIcon, AppShell, Autocomplete, Button, Card, Center, Checkbox, Container, Fieldset, Group, Modal, NumberInput, Radio, Rating, ScrollArea, SegmentedControl, Select, SimpleGrid, Slider, Stack, Switch, Text, TextInput, Textarea, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { useComputedColorScheme, Card, Title, Center, SegmentedControl, SimpleGrid, Text, TextInput, Select, ActionIcon, NumberInput, Group, Tooltip, Switch, Stack, Textarea, Rating, Autocomplete, ScrollArea, Button, Checkbox, Modal } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
-import { useDisclosure, useSessionStorage } from "@mantine/hooks";
-import { IconCurrencyDollar, IconPlus, IconShoppingCartOff, IconShoppingCartStar } from "@tabler/icons-react";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { createBrand, createField, createItem, fetchAll } from "../kdb";
-import { Brand, Category, Field, FieldType, Item } from "../kdb-types";
 import { UseFormReturnType, useForm } from "@mantine/form";
-import { app } from "../mongo";
+import { useSessionStorage } from "@mantine/hooks";
+import { IconPlus, IconCurrencyDollar, IconShoppingCartStar, IconShoppingCartOff } from "@tabler/icons-react";
+import { app } from "@/app/mongo"
+import { useMemo, useEffect } from "react";
+import { createBrand, createField } from "../kdb";
+import { Category, Brand, Item, Field, FieldType } from "../kdb-types";
 
-interface ItemFormType {
+export interface ItemFormType {
     name: string,
     brand_id: string,
     url: string,
@@ -45,108 +43,17 @@ const fieldColorOptions = {
     "dimension": "orange"
 }
 
-export default function Home() {
-    const { push } = useRouter()
-
-    useEffect(() => {
-        if (!app.currentUser) {
-            push('/login')
-        }
-    })
-
-    const [category, setCategory] = useState<Category>("dildo")
-
-    useEffect(() => {
-        fetchAll()
-    }, [])
-
-    const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields", defaultValue: undefined })
-    const properties = fields?.filter((f: Field) => f.type == "property" && f.category == category)
-    const features = fields?.filter((f: Field) => f.type == "feature" && f.category == category)
-    const dimensions = fields?.filter((f: Field) => f.type == "dimension" && f.category == category)
-
-    const itemForm = useForm<ItemFormType>({})
-
-    useEffect(() => {
-        if (properties && features && dimensions) {
-            itemForm.setInitialValues({
-                name: "",
-                brand_id: "",
-                url: "",
-                image: "",
-                price: 0,
-                purchase_date: new Date(),
-                wishlist: false,
-                description: "",
-                rating: 0,
-                rating_note: "",
-                manufacturer_size: "",
-                manufacturer_color: "",
-                user_size: "",
-                user_color: "",
-                features: [],
-                ...properties?.reduce((acc: any, p: Field) => { return { ...acc, ["property_" + p.name]: "" } }, {}),
-                //...features?.reduce((acc: any, p: Field) => { return { ...acc, ["feature_" + p.name]: false } }, {}),
-                ...dimensions?.reduce((acc: any, p: Field) => { return { ...acc, ["dimension_" + p.name]: null } }, {})
-            })
-            itemForm.reset()
-        }
-    }, [fields, category])
-
-    function submit(values: ItemFormType) {
-        if (app.currentUser) {
-            const {features, ...rest} = values
-            const item: Item = {...rest, category: category, owner_id: app.currentUser.id }
-            features.forEach((feature: string) => item[`feature_${feature}`] = true)
-             
-            createItem(item).then(() => {
-                push("/")
-            })
-        }
-    }
-
-    // Modal Management
-    const [brandModalOpened, brandModalHandlers] = useDisclosure(false)
-
-    const [fieldType, setFieldType] = useState<FieldType>("property")
-    const [fieldModalOpened, fieldModalHandlers] = useDisclosure(false)
-
-    function openFieldModal(fieldType: FieldType) {
-        setFieldType(fieldType)
-        fieldModalHandlers.open()
-    }
-
-    if (!fields) { return }
-    return (
-        <AppShell.Main my="md">
-            <Container>
-                <form onSubmit={itemForm.onSubmit(submit)}>
-                    <GeneralInfoCard itemForm={itemForm} category={category} setCategory={setCategory} openBrandModal={brandModalHandlers.open} />
-                    <SimpleGrid cols={{ base: 1, sm: 3 }} mt="md">
-                        <PropertiesCard itemForm={itemForm} selectedCategory={category} openFieldModal={openFieldModal} />
-                        <FeaturesCard itemForm={itemForm} selectedCategory={category} openFieldModal={openFieldModal} />
-                        <DimensionsCard itemForm={itemForm} selectedCategory={category} openFieldModal={openFieldModal} />
-                    </SimpleGrid>
-                    <Button mt="md" fullWidth type="submit">Create Item</Button>
-                </form>
-            </Container>
-            <CreateBrandModal opened={brandModalOpened} onClose={brandModalHandlers.close} />
-            <CreateFieldModal fieldType={fieldType} setFields={setFields} selectedCategory={category} opened={fieldModalOpened} onClose={fieldModalHandlers.close} />
-        </AppShell.Main>
-    )
-}
-
-function GeneralInfoCard({ itemForm, category, setCategory, openBrandModal }: { itemForm: UseFormReturnType<ItemFormType>, category: Category, setCategory: any, openBrandModal: any }) {
+export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModal }: { itemForm: UseFormReturnType<ItemFormType>, category: Category, setCategory: any, openBrandModal: any }) {
     const colorScheme = useComputedColorScheme()
 
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands" })
     const generalInfoColor = fieldColorOptions["general"]
 
-    const [items, setItems] = useSessionStorage<Item[]>({key: "items", defaultValue: []})
-    const manufacturerColors: string[] = useMemo(() => items.map((i: Item) => i.manufacturer_color).filter((i) => i) as string[], [items])
-    const userColors: string[] = useMemo(() => items.map((i: Item) => i.user_color).filter((i) => i) as string[], [items])
-    const manufacturerSizes: string[] = useMemo(() => items.map((i: Item) => i.manufacturer_size).filter((i) => i) as string[], [items])
-    const userSizes: string[] = useMemo(() => items.map((i: Item) => i.user_size).filter((i) => i) as string[], [items])
+    const [items, setItems] = useSessionStorage<Item[]>({key: "items"})
+    const manufacturerColors: string[] = useMemo(() => items?.map((i: Item) => i.manufacturer_color).filter((i) => i) as string[], [items])
+    const userColors: string[] = useMemo(() => items?.map((i: Item) => i.user_color).filter((i) => i) as string[], [items])
+    const manufacturerSizes: string[] = useMemo(() => items?.map((i: Item) => i.manufacturer_size).filter((i) => i) as string[], [items])
+    const userSizes: string[] = useMemo(() => items?.map((i: Item) => i.user_size).filter((i) => i) as string[], [items])
 
     return (
         <Card p="lg" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
@@ -161,6 +68,7 @@ function GeneralInfoCard({ itemForm, category, setCategory, openBrandModal }: { 
                     <SegmentedControl
                         color={generalInfoColor}
                         data={categoryOptions}
+                        bg={colorScheme == "dark" ? "dark.6" : "white"}
                         size="md"
                         tt="capitalize"
                         value={category}
@@ -224,7 +132,7 @@ function GeneralInfoCard({ itemForm, category, setCategory, openBrandModal }: { 
                             label="Purchase Date"
                             disabled={itemForm.values.wishlist}
                             firstDayOfWeek={0}
-                            {...itemForm.getInputProps('purchase_date')}
+                            // {...itemForm.getInputProps('purchase_date')}
                         />
                         <Tooltip label="Wishlist" refProp="rootRef">
                             <Switch
@@ -313,7 +221,7 @@ function GeneralInfoCard({ itemForm, category, setCategory, openBrandModal }: { 
     )
 }
 
-function PropertiesCard({ itemForm, selectedCategory, openFieldModal }: { itemForm: UseFormReturnType<ItemFormType>, selectedCategory: Category, openFieldModal: any }) {
+export function PropertiesCard({ itemForm, selectedCategory, openFieldModal }: { itemForm: UseFormReturnType<ItemFormType>, selectedCategory: Category, openFieldModal: any }) {
     const colorScheme = useComputedColorScheme()
 
     const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields" })
@@ -350,7 +258,7 @@ function PropertiesCard({ itemForm, selectedCategory, openFieldModal }: { itemFo
     )
 }
 
-function FeaturesCard({ itemForm, selectedCategory, openFieldModal }: { itemForm: UseFormReturnType<ItemFormType>, selectedCategory: Category, openFieldModal: any }) {
+export function FeaturesCard({ itemForm, selectedCategory, openFieldModal }: { itemForm: UseFormReturnType<ItemFormType>, selectedCategory: Category, openFieldModal: any }) {
     const colorScheme = useComputedColorScheme()
 
     const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields" })
@@ -403,7 +311,7 @@ function FeaturesCard({ itemForm, selectedCategory, openFieldModal }: { itemForm
     )
 }
 
-function DimensionsCard({ itemForm, selectedCategory, openFieldModal }: { itemForm: UseFormReturnType<ItemFormType>, selectedCategory: Category, openFieldModal: any }) {
+export function DimensionsCard({ itemForm, selectedCategory, openFieldModal }: { itemForm: UseFormReturnType<ItemFormType>, selectedCategory: Category, openFieldModal: any }) {
     const colorScheme = useComputedColorScheme()
 
     const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields" })
@@ -445,7 +353,7 @@ function DimensionsCard({ itemForm, selectedCategory, openFieldModal }: { itemFo
 
 }
 
-function CreateBrandModal({ opened, onClose }: { opened: boolean, onClose: any }) {
+export function CreateBrandModal({ opened, onClose }: { opened: boolean, onClose: any }) {
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands" })
     const brandNames = useMemo(() => brands?.map((b) => b.name), [brands])
 
@@ -531,7 +439,7 @@ function CreateBrandModal({ opened, onClose }: { opened: boolean, onClose: any }
     )
 }
 
-function CreateFieldModal({ fieldType, setFields, selectedCategory, opened, onClose }: { fieldType: FieldType, setFields: any, selectedCategory: Category, opened: boolean, onClose: any }) {
+export function CreateFieldModal({ fieldType, setFields, selectedCategory, opened, onClose }: { fieldType: FieldType, setFields: any, selectedCategory: Category, opened: boolean, onClose: any }) {
     const fieldColor = fieldColorOptions[fieldType]
 
     type FieldFormType = {
