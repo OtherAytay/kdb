@@ -14,7 +14,7 @@ export default function Home({ params }: { params: { id: string } }) {
 
     useEffect(() => {
         fetchAll()
-        }, [])
+    }, [])
 
     const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true })
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands", getInitialValueInEffect: true })
@@ -44,13 +44,13 @@ export default function Home({ params }: { params: { id: string } }) {
 
     useEffect(() => {
         if (item && properties && features && dimensions) {
-            
-            const itemFeatures = Object.entries(item).filter(([key, value]) => key.startsWith("feature_") && value).map(([key, value]) => key.replace("feature_", "")) 
+
+            const itemFeatures = Object.entries(item).filter(([key, value]) => key.startsWith("feature_") && value).map(([key, value]) => key.replace("feature_", ""))
             console.log(itemFeatures)
 
             itemForm.setInitialValues({
                 name: item.name,
-                brand_id:item.brand_id,
+                brand_id: item.brand_id,
                 url: item.url,
                 image: item.image,
                 price: item.price,

@@ -78,7 +78,7 @@ function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
     if (item.description) {
         description = (
             <Card.Section display={item.description != "" ? "block" : "none"} withBorder inheritPadding p="xs">
-                <Text>{item.description} yeet</Text>
+                <Text>{item.description}</Text>
             </Card.Section>
         )
     }
