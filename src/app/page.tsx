@@ -27,10 +27,14 @@ export default function Home() {
   })
 
   const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true })
+  const [brands, setBrands] = useSessionStorage<Brand[]>({ key: 'brands', getInitialValueInEffect: true })
 
   useEffect(() => {
-    fetchAll().then(() => setItems(JSON.parse(sessionStorage["items"])))
-  }, [setItems])
+    fetchAll().then(() => {
+      setItems(JSON.parse(sessionStorage["items"]))
+      setBrands(JSON.parse(sessionStorage["brands"]))
+    })
+  }, [setItems, setBrands])
 
   const [selected, setSelected] = useState([])
   const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
@@ -50,7 +54,12 @@ export default function Home() {
   }
 
   const [filters, setFilters] = useDebouncedState<FilterSet>({} as FilterSet, 500)
-  const filteredItems = useMemo(() => items?.filter((i: Item) => applyFilters(i, filters)), [items, filters])
+  const filteredItems = useMemo(() => (
+    items?.filter((item: Item) => {
+      let brand = brands?.filter((b: Brand) => b._id == item.brand_id)[0]
+      return applyFilters(item, brand, filters)
+    })
+  ), [items, filters])
 
   return (
     <>
@@ -101,7 +110,7 @@ export default function Home() {
                 </Menu>
               </Group>
             </Card>
-            {view == "list" ? <ItemTable items={filteredItems} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
+            {view == "list" ? <ItemTable items={filteredItems} brands={brands} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
           </Stack>
         </Container>
         <ConfirmDeleteModal type={table} count={selected.length} deleteHandler={deleteSelected} opened={confirmDelete} onClose={confirmDeleteHandlers.close} />
@@ -110,12 +119,10 @@ export default function Home() {
   );
 }
 
-function ItemTable({ items, selected, setSelected, sort, setSort }:
-  { items: Item[], selected: Item[], setSelected: any, sort: any, setSort: any }) {
+function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
+  { items: Item[], brands: Brand[], selected: Item[], setSelected: any, sort: any, setSort: any }) {
 
   const sortedItems = useMemo(() => sort.direction == "asc" ? _.sortBy(items, sort.columnAccessor) : _.sortBy(items, sort.columnAccessor).toReversed(), [items, sort])
-
-  const [brands, setBrands] = useSessionStorage<Brand[]>({ key: 'brands' })
 
   const [bodyRef] = useAutoAnimate<HTMLTableSectionElement>();
   const { effectiveColumns } = useDataTableColumns<Item>({
@@ -286,7 +293,7 @@ function FilterPanel({ setFilters, hide }: { setFilters: any, hide: any }) {
     if (continuousFilter) {
       setFilters(filterForm.getTransformedValues())
     }
-  }, [continuousFilter, filterForm.values, filterForm, setFilters])
+  }, [continuousFilter, filterForm.values]) // don't include filterForm
 
   return (
     <AppShell.Navbar p="sm">
@@ -330,7 +337,7 @@ function FilterPanel({ setFilters, hide }: { setFilters: any, hide: any }) {
                   label="Brand Name"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="DildoStore"
-                // {...filterForm.getInputProps('category')}
+                  {...filterForm.getInputProps('brand')}
                 />
 
                 {/* Description */}
@@ -432,10 +439,16 @@ interface MemberFilter {
   options: (string | number)[]
 }
 
-function applyFilters(item: Item, filters: FilterSet) {
+function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
   var pass = true
   for (const [attribute, filter] of Object.entries(filters)) {
-    var item_val = item[attribute as keyof Item]
+    let item_val = null
+    if (attribute == "brand") {
+      item_val = brand.name
+    } else {
+      item_val = item[attribute as keyof Item]
+    }
+
     if (item_val == undefined || item_val == null) { continue }
     if (item_val == "" && !["description"].includes(attribute)) { continue }
 
