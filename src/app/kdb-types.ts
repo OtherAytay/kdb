@@ -1,5 +1,12 @@
 export type Category = "dildo" | "anal" | "bdsm" | "clothing" | "cosmetic" // | "machine"
-export const CategoryList: Category[] = ["dildo", "anal", "bdsm", "clothing", "cosmetic"]
+export const categoryList: {label: string, value: Category}[] = [
+    {label: "Dildo", value: "dildo"}, 
+    {label: "Anal Toy", value: "anal"}, 
+    {label: "BDSM Gear", value: "bdsm"}, 
+    {label: "Clothing", value: "clothing"}, 
+    {label: "Cosmetic", value: "cosmetic"}
+]
+
 export interface Item {
     // General
     _id?: string;
@@ -20,7 +27,7 @@ export interface Item {
     manufacturer_color?: string;
     user_size?: string;
     user_color?: string;
-
+    
     // Category-specific data
     [property: `property_${string}`] : string;
     [feature: `feature_${string}`]: boolean;
@@ -47,7 +54,7 @@ export interface Field {
     default_field?: boolean;
     description?: string;
     placeholder?: string;
-
+    
     options?: string[]; // List of values used for this Field
 }
 

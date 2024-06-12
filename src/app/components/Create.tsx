@@ -6,7 +6,7 @@ import { IconPlus, IconCurrencyDollar, IconShoppingCartStar, IconShoppingCartOff
 import { app } from "@/app/mongo"
 import { useMemo, useEffect } from "react";
 import { createBrand, createField } from "../kdb";
-import { Category, Brand, Item, Field, FieldType } from "../kdb-types";
+import { Category, Brand, Item, Field, FieldType, categoryList } from "../kdb-types";
 
 export interface ItemFormType {
     name: string,
@@ -27,14 +27,6 @@ export interface ItemFormType {
     [property: `property_${string}`]: string;
     [dimension: `dimension_${string}`]: number;
 }
-
-const categoryOptions = [
-    { label: "Dildo", value: "dildo" },
-    { label: "Anal Toy", value: "anal" },
-    { label: "BDSM Gear", value: "bdsm" },
-    { label: "Clothing", value: "clothing" },
-    { label: "Cosmetic", value: "cosmetic" },
-]
 
 const fieldColorOptions = {
     "general": "blue",
@@ -67,7 +59,7 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                     {/* Type */}
                     <SegmentedControl
                         color={generalInfoColor}
-                        data={categoryOptions}
+                        data={categoryList}
                         bg={colorScheme == "dark" ? "dark.6" : "white"}
                         size="md"
                         tt="capitalize"
@@ -495,7 +487,7 @@ export function CreateFieldModal({ fieldType, setFields, selectedCategory, opene
                     <Center>
                         <SegmentedControl
                             color={fieldColor}
-                            data={categoryOptions}
+                            data={categoryList}
                             size="sm"
                             tt="capitalize"
                             {...fieldForm.getInputProps('category')}
