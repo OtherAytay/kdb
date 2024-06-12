@@ -1,7 +1,7 @@
 'use client'
 import { categoryDisplayName, displayCurrency, displayDate } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { Accordion, AccordionItem, ActionIcon, Anchor, AppShell, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Divider, Group, HoverCard, Menu, Modal, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { Accordion, AccordionItem, ActionIcon, Anchor, AppShell, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Divider, Group, HoverCard, Menu, Modal, NumberInput, RangeSlider, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconStarFilled, IconStarOff, IconTableDown, IconTableImport, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
 import _ from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
@@ -229,7 +229,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
   )
 }
 
-const RatingBadge = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<'div'> & {rating: number | undefined}>((props: any, ref) => {
+const RatingBadge = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<'div'> & { rating: number | undefined }>((props: any, ref) => {
   if (props.rating && props.rating > 0) {
     return (
       <Center ref={ref} {...props}>
@@ -266,7 +266,7 @@ function FilterPanel({ setFilters, hide }: { setFilters: any, hide: any }) {
       category: categoryList.map((c) => c.value),
       brand: "",
       description: "",
-      rating: [null, null],
+      rating: [1, 5],
       rating_note: "",
       price: [null, null],
       purchase_date: [null, null],
@@ -349,7 +349,16 @@ function FilterPanel({ setFilters, hide }: { setFilters: any, hide: any }) {
                 />
 
                 {/* Rating */}
-                
+                <Text fw={600} fz="lg" mb="sm">Rating</Text>
+                <RangeSlider
+                  min={1}
+                  max={5}
+                  minRange={0}
+                  step={1}
+                  labelAlwaysOn
+                  marks={[{ value: 1 }, { value: 2 }, { value: 3 }, { value: 4 }, { value: 5 }]} 
+                  {...filterForm.getInputProps('rating')} />
+                {/* <RangeFilterInput label="Rating" labelProps={{ fw: 600, fz: "lg", mb: "xs" }}/> */}
 
                 {/* Rating Note */}
                 <TextInput
@@ -364,7 +373,7 @@ function FilterPanel({ setFilters, hide }: { setFilters: any, hide: any }) {
           <Accordion.Item value="purchase">
             <Accordion.Control><Text fz="xl" fw="bold">Purchase</Text></Accordion.Control>
             <Accordion.Panel>
-            
+
             </Accordion.Panel>
           </Accordion.Item>
         </Accordion>
@@ -393,8 +402,19 @@ function FilterPanel({ setFilters, hide }: { setFilters: any, hide: any }) {
   )
 }
 
-function RangeFilterInput() {
-  
+function RangeFilterInput({ label, labelProps, description }: { label?: string, labelProps?: any, description?: string }) {
+
+
+  return (
+    <Stack gap={0}>
+      <Text {...labelProps}>{label}</Text>
+      <Group gap="xs" wrap="nowrap">
+        <NumberInput min={0} />
+        <NumberInput />
+      </Group>
+    </Stack>
+
+  )
 }
 
 interface FilterFormType {
