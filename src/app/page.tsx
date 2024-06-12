@@ -246,31 +246,7 @@ const RatingBadge = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<'d
     )
   }
 })
-
-// function RatingBadge({ rating, ref }: { rating: number | undefined, ref?: React.ForwardedRef<HTMLDivElement> }) {
-//   if (rating && rating > 0) {
-//     return (
-//       <Center ref={ref}>
-//         <Badge size="lg" radius="sm" color="yellow.5">
-//           <Group gap={1}>
-//             <Text fw="bold">{rating}</Text>
-//             <IconStarFilled size={16} />
-//           </Group>
-//         </Badge>
-//       </Center>
-//     )
-//   } else {
-//     return (
-//       <Center ref={ref}>
-//         <Badge size="lg" radius="sm" color="red">
-//           <Center>
-//             <IconStarOff size={16} />
-//           </Center>
-//         </Badge>
-//       </Center>
-//     )
-//   }
-// }
+RatingBadge.displayName = "RatingBadge"
 
 function FilterPanel({ setFilters, hide }: { setFilters: any, hide: any }) {
   const allFilterGroups = ["general", "purchase",]
@@ -310,7 +286,7 @@ function FilterPanel({ setFilters, hide }: { setFilters: any, hide: any }) {
     if (continuousFilter) {
       setFilters(filterForm.getTransformedValues())
     }
-  }, [filterForm.values])
+  }, [continuousFilter, filterForm.values, filterForm, setFilters])
 
   return (
     <AppShell.Navbar p="sm">
