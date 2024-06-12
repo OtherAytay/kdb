@@ -1,34 +1,36 @@
 'use client'
 import { categoryDisplayName, displayCurrency, displayDate } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { Anchor, AppShell, Avatar, Badge, Burger, Button, Card, Center, Container, Group, HoverCard, Menu, Modal, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
-import { IconCaretDownFilled, IconLayoutGrid, IconListDetails, IconPencil, IconStarFilled, IconStarOff, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
+import { Accordion, AccordionItem, ActionIcon, Anchor, AppShell, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Divider, Group, HoverCard, Menu, Modal, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconStarFilled, IconStarOff, IconTableDown, IconTableImport, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
 import _ from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
-import { useContext, useEffect, useMemo, useState } from "react";
-import { Brand, Category, Item } from "./kdb-types";
+import React, { forwardRef, useContext, useEffect, useMemo, useState } from "react";
+import { Brand, Category, Item, categoryList } from "./kdb-types";
 
 import { useDebouncedState, useDisclosure, useSessionStorage } from "@mantine/hooks";
 import { deleteItems, fetchAll } from "./kdb";
 import { CollapseContext, PageContext } from "./layout";
+import { useForm } from "@mantine/form";
 
 type TableType = "items" | "brands" | "fields"
 
 export default function Home() {
+  const colorScheme = useComputedColorScheme()
+
   const [table, setTable] = useState<TableType>("items");
   const [view, setView] = useState("list");
-
 
   const [sort, setSort] = useState({
     columnAccessor: 'id',
     direction: 'asc',
   })
-  const [filters, setFilters] = useState<FilterSet>({} as FilterSet)
+
   const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true })
 
   useEffect(() => {
     fetchAll().then(() => setItems(JSON.parse(sessionStorage["items"])))
-  }, [])
+  }, [setItems])
 
   const [selected, setSelected] = useState([])
   const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
@@ -47,15 +49,16 @@ export default function Home() {
     }
   }
 
+  const [filters, setFilters] = useDebouncedState<FilterSet>({} as FilterSet, 500)
+  const filteredItems = useMemo(() => items?.filter((i: Item) => applyFilters(i, filters)), [items, filters])
+
   return (
     <>
-      <AppShell.Navbar p="sm">
-        <FilterPanel filters={filters} setFilters={setFilters} />
-      </AppShell.Navbar>
+      <FilterPanel setFilters={setFilters} hide={collapseContext?.toggle} />
       <AppShell.Main mt="md">
         <Container size="xl">
           <Stack>
-            <Card p="sm" py="xs" withBorder>
+            <Card p="sm" py="xs" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
               <Group>
                 <Burger opened={collapseContext?.opened} onClick={collapseContext?.toggle} />
                 <SegmentedControl
@@ -72,7 +75,6 @@ export default function Home() {
                   value={table}
                   onChange={(value) => setTable(value as TableType)}
                   allowDeselect={false}
-                  variant="filled"
                   maw={100}
                   data={[
                     { label: "Items", value: "items" },
@@ -99,7 +101,7 @@ export default function Home() {
                 </Menu>
               </Group>
             </Card>
-            {view == "list" ? <ItemTable items={items} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
+            {view == "list" ? <ItemTable items={filteredItems} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
           </Stack>
         </Container>
         <ConfirmDeleteModal type={table} count={selected.length} deleteHandler={deleteSelected} opened={confirmDelete} onClose={confirmDeleteHandlers.close} />
@@ -166,7 +168,7 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
         accessor: 'rating', resizable: true, draggable: true, toggleable: true, render: ({ rating, rating_note }) => {
           if (rating_note) {
             return (
-              <HoverCard width="15rem" >
+              <HoverCard withinPortal width="15rem">
                 <HoverCard.Target>
                   <RatingBadge rating={rating} />
                 </HoverCard.Target>
@@ -185,7 +187,9 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
       { accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ price }) => price ? <Text>{displayCurrency(price)}</Text> : null },
       { accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ purchase_date }) => purchase_date ? <Text>{displayDate(purchase_date)}</Text> : null },
       { accessor: 'user_size', resizable: true, draggable: true, toggleable: true },
-      { accessor: 'user_color', resizable: true, draggable: true, toggleable: true }
+      { accessor: 'user_color', resizable: true, draggable: true, toggleable: true },
+      { accessor: 'manufacturer_size', resizable: true, draggable: true, toggleable: true },
+      { accessor: 'manufacturer_color', resizable: true, draggable: true, toggleable: true },
     ]
   });
 
@@ -218,13 +222,13 @@ function ItemTable({ items, selected, setSelected, sort, setSort }:
   )
 }
 
-function RatingBadge({ rating }: { rating: number | undefined }) {
-  if (rating && rating > 0) {
+const RatingBadge = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<'div'> & {rating: number | undefined}>((props: any, ref) => {
+  if (props.rating && props.rating > 0) {
     return (
-      <Center>
+      <Center ref={ref} {...props}>
         <Badge size="lg" radius="sm" color="yellow.5">
           <Group gap={1}>
-            <Text fw="bold">{rating}</Text>
+            <Text fw="bold">{props.rating}</Text>
             <IconStarFilled size={16} />
           </Group>
         </Badge>
@@ -232,7 +236,7 @@ function RatingBadge({ rating }: { rating: number | undefined }) {
     )
   } else {
     return (
-      <Center>
+      <Center ref={ref} {...props}>
         <Badge size="lg" radius="sm" color="red">
           <Center>
             <IconStarOff size={16} />
@@ -241,102 +245,230 @@ function RatingBadge({ rating }: { rating: number | undefined }) {
       </Center>
     )
   }
-}
+})
 
-function FilterPanel({ filters, setFilters }: { filters: FilterSet, setFilters: any }) {
+// function RatingBadge({ rating, ref }: { rating: number | undefined, ref?: React.ForwardedRef<HTMLDivElement> }) {
+//   if (rating && rating > 0) {
+//     return (
+//       <Center ref={ref}>
+//         <Badge size="lg" radius="sm" color="yellow.5">
+//           <Group gap={1}>
+//             <Text fw="bold">{rating}</Text>
+//             <IconStarFilled size={16} />
+//           </Group>
+//         </Badge>
+//       </Center>
+//     )
+//   } else {
+//     return (
+//       <Center ref={ref}>
+//         <Badge size="lg" radius="sm" color="red">
+//           <Center>
+//             <IconStarOff size={16} />
+//           </Center>
+//         </Badge>
+//       </Center>
+//     )
+//   }
+// }
 
-  // Keyword filters
-  const [nameFilter, setNameFilter] = useDebouncedState("", 200)
-  const [sizeFilter, setSizeFilter] = useDebouncedState("", 200)
-  const [colorFilter, setColorFilter] = useDebouncedState("", 200)
+function FilterPanel({ setFilters, hide }: { setFilters: any, hide: any }) {
+  const allFilterGroups = ["general", "purchase",]
+  const [openFilterGroups, setOpenFilterGroups] = useState<string[]>(allFilterGroups)
+  const [continuousFilter, continuousFilterHandlers] = useDisclosure(false)
 
-  // Range filters
-  const [ratingFilter, setRatingFilter] = useState<[number, number]>([0, 5])
-  const [priceFilter, setPriceFilter] = useState<[number, number] | null>()
-  const [purchaseDateFilter, setPurchaseDateFilter] = useState<[Date, Date] | null>()
+  const filterForm = useForm({
+    initialValues: {
+      name: "",
+      category: categoryList.map((c) => c.value),
+      brand: "",
+      description: "",
+      rating: [null, null],
+      rating_note: "",
+      price: [null, null],
+      purchase_date: [null, null],
+      size: "",
+      color: "",
+    },
+    transformValues: (values) => ({
+      name: { keyword: values.name },
+      category: { options: values.category },
+      brand: { keyword: values.brand },
+      description: { keyword: values.description },
+      rating: [{ operation: "geq", value: values.rating[0] }, { operation: "leq", value: values.rating[1] }],
+      rating_note: { keyword: values.rating_note },
+      price: [{ operation: "geq", value: values.price[0] }, { operation: "leq", value: values.price[1] }],
+      purchase_date: [{ operation: "geq", value: values.purchase_date[0] }, { operation: "leq", value: values.purchase_date[1] }],
+      size: { keyword: values.size },
+      color: { keyword: values.color },
+    }),
+    // doesn't work, fallback to useEffect
+    // onValuesChange: 
+  })
 
-  // Membership filters
-  const [categoryFilter, setCategoryFilter] = useState<Category[]>(["dildo", "anal", "bdsm", "clothing", "cosmetic"])
-
-  useEffect(changeFilters, [nameFilter, sizeFilter, colorFilter, ratingFilter, priceFilter, purchaseDateFilter])
-
-  function changeFilters() {
-    var newFilters: FilterSet = {}
-
-    // Keyword filters
-    newFilters["name"] = [{ keyword: nameFilter }]
-    newFilters["user_size"] = [{ keyword: sizeFilter }]
-    newFilters["user_color"] = [{ keyword: colorFilter }]
-
-    // Range filters
-    newFilters["rating"] = [{ operation: "geq", value: ratingFilter[0] }, { operation: "leq", value: ratingFilter[1] }] as RangeFilter[]
-
-    if (priceFilter) {
-      newFilters["price"] = [{ operation: "geq", value: priceFilter[0] }, { operation: "leq", value: priceFilter[1] }] as RangeFilter[]
+  useEffect(() => {
+    if (continuousFilter) {
+      setFilters(filterForm.getTransformedValues())
     }
-
-    if (purchaseDateFilter) {
-      newFilters["purchase_date"] = [{ operation: "geq", value: purchaseDateFilter[0] }, { operation: "leq", value: purchaseDateFilter[1] }] as RangeFilter[]
-    }
-
-    // Membership filters
-    newFilters["category"] = [{ options: categoryFilter }] as MemberFilter[]
-
-    setFilters(newFilters)
-  }
+  }, [filterForm.values])
 
   return (
-    <Stack>
-      <TextInput
-        label="Name"
-        labelProps={{ fw: "bold", fz: "md" }}
-        defaultValue={nameFilter}
-        onChange={(e) => setNameFilter(e.currentTarget.value)}
-      />
-    </Stack>
+    <AppShell.Navbar p="sm">
+      <AppShell.Section mb="sm">
+        <Group align="end" grow preventGrowOverflow={false}>
+          <Title ta="center" order={2}>Filters</Title>
+          <CloseButton hiddenFrom="sm" size="lg" flex="0" onClick={hide} />
+        </Group>
+      </AppShell.Section>
+      {/* <Divider mb="sm" /> */}
+      <AppShell.Section grow component={ScrollArea} offsetScrollbars>
+        <Accordion variant="contained" multiple value={openFilterGroups} onChange={setOpenFilterGroups} radius="md">
+          <Accordion.Item value="general">
+            <Accordion.Control><Text fz="xl" fw="bold">General</Text></Accordion.Control>
+            <Accordion.Panel>
+              <Stack>
+                {/* Item Name */}
+                <TextInput
+                  label="Item Name"
+                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  placeholder="Dildinator 3000"
+                  {...filterForm.getInputProps('name')}
+                />
+
+                {/* Category */}
+                <Checkbox.Group
+                  defaultValue={categoryList.map((c) => c.value)}
+                  label="Category"
+                  labelProps={{ fz: "xl", mb: "sm" }}
+                  {...filterForm.getInputProps('category')}
+                >
+                  <Stack gap="xs">
+                    {categoryList.map((category) => (
+                      <Checkbox size="lg" key={category.value} label={category.label} value={category.value} />
+                    ))}
+                  </Stack>
+                </Checkbox.Group>
+
+                {/* Brand Name */}
+                <TextInput
+                  label="Brand Name"
+                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  placeholder="DildoStore"
+                // {...filterForm.getInputProps('category')}
+                />
+
+                {/* Description */}
+                <TextInput
+                  label="Description"
+                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  placeholder="Search descriptions..."
+                  {...filterForm.getInputProps('description')}
+                />
+
+                {/* Rating */}
+                
+
+                {/* Rating Note */}
+                <TextInput
+                  label="Rating Note"
+                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  placeholder="Search rating notes..."
+                  {...filterForm.getInputProps('rating_note')}
+                />
+              </Stack>
+            </Accordion.Panel>
+          </Accordion.Item>
+          <Accordion.Item value="purchase">
+            <Accordion.Control><Text fz="xl" fw="bold">Purchase</Text></Accordion.Control>
+            <Accordion.Panel>
+            
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+      </AppShell.Section>
+      <AppShell.Section pt="xs">
+        <Group grow preventGrowOverflow={false} wrap="nowrap">
+          <ActionIcon.Group flex="0">
+            <ActionIcon size="lg" title="Collapse filter groups" onClick={() => setOpenFilterGroups([])}><IconTableMinus /></ActionIcon>
+            <ActionIcon size="lg" title="Expand filter groups" onClick={() => setOpenFilterGroups(allFilterGroups)}><IconTablePlus /></ActionIcon>
+          </ActionIcon.Group>
+          <Group gap="xs" preventGrowOverflow={false} wrap="nowrap">
+            <Button disabled={continuousFilter} leftSection={<IconFilter />} onClick={() => setFilters(filterForm.getTransformedValues())}>Apply Filters</Button>
+            <Tooltip label={continuousFilter ? "Updating filters automatically" : "Updating filters on demand"}>
+              <ActionIcon
+                size="lg"
+                color={continuousFilter ? "green" : "red"}
+                variant={continuousFilter ? "filled" : "outline"}
+                onClick={continuousFilterHandlers.toggle}>
+                {continuousFilter ? <IconRefresh /> : <IconRefreshOff />}
+              </ActionIcon>
+            </Tooltip>
+          </Group>
+        </Group>
+      </AppShell.Section>
+    </AppShell.Navbar>
   )
 }
 
+function RangeFilterInput() {
+  
+}
+
+interface FilterFormType {
+  name: KeywordValue
+  category: MemberValue
+  brand: KeywordValue
+  description: KeywordValue
+  rating: RangeValue
+  price: RangeValue
+  purchase_date: RangeValue
+  size: KeywordValue
+  color: KeywordValue
+  // properties later
+}
+
 type FilterSet = {
-  [attribute in FilterAttribute]?: Filter[];
+  [attribute in FilterAttribute]?: Filter;
 }
 
 type FilterAttribute = KeywordAttribute | RangeAttribute | MemberAttribute;
-type KeywordAttribute = "name" | "user_size" | "user_color"
-type RangeAttribute = "rating" | "price" | "purchase_date"
-type MemberAttribute = "category"
+type KeywordAttribute = "name" | "brand" | "description" | "size" | "color" | ""
+type KeywordValue = string
+type RangeAttribute = "rating" | "price" | "purchase_date" | ""
+type RangeValue = [RangeValueEnd, RangeValueEnd]
+type RangeValueEnd = string | number | Date | null
+type MemberAttribute = "category" | ""
+type MemberValue = string[] | number[]
 
 type Filter = KeywordFilter | RangeFilter | MemberFilter
 
 interface KeywordFilter {
   keyword: string;
 }
-interface RangeFilter {
+
+type RangeFilter = [RangeFilterEnd, RangeFilterEnd]
+interface RangeFilterEnd {
   operation: "lt" | "leq" | "eq" | "gt" | "geq";
-  value: string | number | Date;
+  value: string | number | Date | null;
 }
 
 interface MemberFilter {
-  options: string[] | number[]
+  options: (string | number)[]
 }
 
 function applyFilters(item: Item, filters: FilterSet) {
   var pass = true
-  for (const [attribute, attr_filters] of Object.entries(filters)) {
+  for (const [attribute, filter] of Object.entries(filters)) {
     var item_val = item[attribute as keyof Item]
-    if (!item_val) { return false }
+    if (item_val == undefined || item_val == null) { continue }
+    if (item_val == "" && !["description"].includes(attribute)) { continue }
 
-    for (const filter of attr_filters) {
-      console.log(`${item.name} passes ${filter}`)
-      // Keyword filter
-      if ("keyword" in filter && typeof item_val == "string") {
-        pass = pass && item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
-      }
+    // Range filter
+    if (Array.isArray(filter)) {
+      for (const end of filter) {
+        if (!end.value) { continue }
 
-      // Value filter
-      if (Array.isArray(filter)) {
-        const op = filter[0]
-        var filter_val = filter[1]
+        var filter_val = end.value
         let check_val: Date | string | number | boolean = item_val
 
         if (attribute.includes("date") && typeof item_val == "number") {
@@ -344,7 +476,7 @@ function applyFilters(item: Item, filters: FilterSet) {
           check_val = (new Date(item_val))
         }
 
-        switch (op) {
+        switch (end.operation) {
           case "lt": pass = pass && check_val < filter_val; break;
           case "leq": pass = pass && check_val <= filter_val; break;
           case "eq": pass = pass && check_val == filter_val; break;
@@ -352,8 +484,17 @@ function applyFilters(item: Item, filters: FilterSet) {
           case "geq": pass = pass && check_val >= filter_val; break;
         }
       }
+
+      // Keyword filter
+    } else if ("keyword" in filter && typeof item_val == "string") {
+      pass = pass && item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
+
+      // Member filter
+    } else if ("options" in filter) {
+      pass = pass && filter.options.includes(item_val as string | number)
     }
   }
+
   return pass
 }
 

@@ -5,8 +5,8 @@ import 'mantine-datatable/styles.layer.css';
 import './layout.css'
 
 import { useEffect, useState } from 'react';
-import { ColorSchemeScript, MantineProvider, createTheme, Container, Group, Burger, mergeMantineTheme, DEFAULT_THEME, Badge, Text, AppShell, Menu, Button } from '@mantine/core';
-import { useDisclosure } from '@mantine/hooks';
+import { ColorSchemeScript, MantineProvider, createTheme, Container, Group, Burger, mergeMantineTheme, DEFAULT_THEME, Badge, Text, AppShell, Menu, Button, virtualColor, colorsTuple } from '@mantine/core';
+import { useDisclosure, useLocalStorage } from '@mantine/hooks';
 import classes from './HeaderSimple.module.css';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext } from 'react';
@@ -33,7 +33,21 @@ export type CollapseContext = { opened: boolean, toggle: () => void }
 export const PageContext = createContext<CollapseContext | null>(null);
 
 export default function RootLayout({ children, }: Readonly<{ children: React.ReactNode }>) {
-  const [opened, { toggle }] = useDisclosure();
+  const path = usePathname()
+  const [filtersOpen, setFiltersOpen] = useLocalStorage({ key: "filters_open", defaultValue: false })
+  const [opened, { open, close, toggle }] = useDisclosure(filtersOpen);
+
+  function toggleFilters() {
+    toggle()
+    setFiltersOpen(!opened)
+  }
+
+  useEffect(() => {
+    localStorage["filters_open"] && JSON.parse(localStorage["filters_open"]) ? open() : close()
+    if (path != "/") {
+      close()
+    }
+  }, [open, close])
 
   return (
     <html lang="en">
@@ -44,10 +58,10 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
         <MantineProvider theme={theme} defaultColorScheme='auto'>
           <AppShell
             header={{ height: "3.5rem", collapsed: false, offset: true }}
-            navbar={{ width: 300, breakpoint: 'md', collapsed: { desktop: !opened, mobile: !opened } }}
+            navbar={{ width: 300, breakpoint: 'sm', collapsed: { desktop: !opened, mobile: !opened } }}
           >
             {Navbar()}
-            <PageContext.Provider value={{ opened: opened, toggle: toggle }}>{children}</PageContext.Provider>
+            <PageContext.Provider value={{ opened: opened, toggle: toggleFilters }}>{children}</PageContext.Provider>
           </AppShell>
         </MantineProvider>
       </body>
@@ -67,8 +81,10 @@ export function Navbar() {
     if (app.currentUser) {
       var name: any = app.currentUser.customData.display_name
       setUserName(name)
+    } else {
+      push('/login')
     }
-  })
+  }, [push])
 
   const [opened, { toggle }] = useDisclosure(false);
   const [active, setActive] = useState(usePathname());
@@ -138,10 +154,10 @@ export function Navbar() {
     <AppShell.Header>
       <Container size="md" className={classes.inner}>
         <Text variant="gradient" size="xl" fw="bold">KinkDB</Text>
-        <Group gap={5} visibleFrom="xs" mx="auto">
+        <Group gap={5} mx="auto">
           {items}
         </Group>
-        <Burger opened={opened} onClick={toggle} hiddenFrom="xs" size="sm" />
+        {/* <Burger opened={opened} onClick={toggle} hiddenFrom="xs" size="sm" /> */}
         {user}
       </Container>
     </AppShell.Header>
