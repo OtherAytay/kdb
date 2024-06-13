@@ -42,6 +42,7 @@ export default function Home() {
   const [deleteLoading, deleteLoadingHandlers] = useDisclosure(false)
 
   const collapseContext: CollapseContext | null = useContext(PageContext)
+  console.log(collapseContext)
 
   function deleteSelected() {
     deleteLoadingHandlers.open()

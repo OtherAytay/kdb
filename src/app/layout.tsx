@@ -61,10 +61,12 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
         <MantineProvider theme={theme} defaultColorScheme='auto'>
           <AppShell
             header={{ height: "3.5rem", collapsed: false, offset: true }}
-            navbar={{ width: 300, breakpoint: 'sm', collapsed: { desktop: false, mobile: false } }}
+            navbar={{ width: 300, breakpoint: 'sm', collapsed: { desktop: !opened, mobile: !opened } }}
           >
             {Navbar()}
-            <PageContext.Provider value={{ opened: opened, toggle: toggleFilters }}>{children}</PageContext.Provider>
+            <PageContext.Provider value={{ opened: opened, toggle: toggleFilters }}>
+              {children}
+              </PageContext.Provider>
           </AppShell>
         </MantineProvider>
       </body>
