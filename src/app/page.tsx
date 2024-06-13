@@ -426,6 +426,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
                 <RangeFilterInput
                   min={0}
                   max={maxPrice || 100}
+                  step={0.01}
                   label="Price"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   autoMark={5}
@@ -562,7 +563,7 @@ function RangeFilterInput({ min, max, step, minRange, marks, autoMark, label, la
         max={max}
         minRange={minRange || 0}
         step={step || 1}
-        showLabelOnHover={false}
+        label={null}
         marks={autoMarks}
         mb="xs"
         value={value}
