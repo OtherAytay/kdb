@@ -54,7 +54,7 @@ export default function Home({ params }: { params: { id: string } }) {
                 url: item.url,
                 image: item.image,
                 price: item.price,
-                purchase_date: item.purchase_date,
+                purchase_date: new Date(item.purchase_date as Date),
                 wishlist: item.wishlist,
                 description: item.description,
                 rating: item.rating,
