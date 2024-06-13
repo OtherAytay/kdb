@@ -50,8 +50,6 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
     }
   }, [path, open, close])
 
-  console.log(opened)
-
   return (
     <html lang="en">
       <head>

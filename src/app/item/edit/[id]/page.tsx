@@ -46,7 +46,6 @@ export default function Home({ params }: { params: { id: string } }) {
         if (item && properties && features && dimensions) {
 
             const itemFeatures = Object.entries(item).filter(([key, value]) => key.startsWith("feature_") && value).map(([key, value]) => key.replace("feature_", ""))
-            console.log(itemFeatures)
 
             itemForm.setInitialValues({
                 name: item.name,
