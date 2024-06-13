@@ -292,7 +292,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
       rating: [1, 5],
       rating_note: "",
       price: [0, 100],
-      purchase_date: [new Date(0), new Date()],
+      purchase_date: [new Date(0), new Date(0)],
       size: "",
       color: "",
     },
