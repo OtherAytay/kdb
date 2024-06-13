@@ -124,7 +124,7 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                             label="Purchase Date"
                             disabled={itemForm.values.wishlist}
                             firstDayOfWeek={0}
-                            // {...itemForm.getInputProps('purchase_date')}
+                            {...itemForm.getInputProps('purchase_date')}
                         />
                         <Tooltip label="Wishlist" refProp="rootRef">
                             <Switch
