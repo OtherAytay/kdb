@@ -43,11 +43,12 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
   }
 
   useEffect(() => {
-    localStorage["filters_open"] && JSON.parse(localStorage["filters_open"]) ? open() : close()
     if (path != "/") {
       close()
+    } else {
+      localStorage["filters_open"] && JSON.parse(localStorage["filters_open"]) ? open() : close()
     }
-  }, [open, close])
+  }, [path, open, close])
 
   return (
     <html lang="en">

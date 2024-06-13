@@ -60,7 +60,7 @@ export default function Home() {
       let brand = brands?.filter((b: Brand) => b._id == item.brand_id)[0]
       return applyFilters(item, brand, filters)
     })
-  ), [items, filters])
+  ), [items, brands, filters])
 
   return (
     <>
