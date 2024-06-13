@@ -338,6 +338,14 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
     }
   }, [continuousFilter, filterForm.values]) // don't include filterForm
 
+  // Workaround for hydration errors associated with filter initialization
+  const [hydrated, setHydrated] = useState(false)
+
+  useEffect(() => {
+    setHydrated(true)
+  }, [])
+
+  if (!hydrated) { return }
   return (
     <AppShell.Navbar p="sm">
       <AppShell.Section mb="sm">
