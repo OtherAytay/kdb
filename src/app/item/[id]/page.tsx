@@ -39,8 +39,8 @@ export default function Home({ params }: { params: { id: string } }) {
                         <Button variant="outline" color="red" leftSection={<IconTrash />}>Delete</Button>
                     </Group>
                 </Card>
-                <Group grow align="start" justify="center" mb="md">
-                    <Image w="auto" maw={333} radius="md" src={item.image} />
+                <Group grow align="center" justify="center" mb="md">
+                    <Image w="auto" maw={333} mah={333} radius="md" src={item.image} />
                     <GeneralInfoCard item={item} brand={brand} />
                 </Group>
                 <SimpleGrid cols={{ base: 1, sm: 3 }} mb="md">
