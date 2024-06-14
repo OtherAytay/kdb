@@ -14,7 +14,7 @@ export interface ItemFormType {
     brand_id: string,
     url: string,
     image: string,
-    price: number | null,
+    price: number | undefined,
     purchase_date: Date,
     wishlist: boolean,
     description: string,
