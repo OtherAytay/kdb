@@ -3,7 +3,7 @@ import { categoryDisplayName, displayCurrency, displayDate } from "@/app/utiliti
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { Accordion, AccordionItem, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Divider, Group, HoverCard, Menu, Modal, NumberInput, RangeSlider, RangeSliderProps, RangeSliderValue, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconStarFilled, IconStarOff, IconTableDown, IconTableImport, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
-import _, { max, min } from 'lodash';
+import _, { max, min, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import React, { forwardRef, useContext, useEffect, useMemo, useState } from "react";
 import { Brand, Category, Item, categoryList } from "./kdb-types";
@@ -277,8 +277,8 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
     }
   }, [items])
 
-  const sizes: string[] = useMemo(() => items?.flatMap((i: Item) => [i.manufacturer_size, i.user_size]).filter((i) => i) as string[], [items])
-  const colors: string[] = useMemo(() => items?.flatMap((i: Item) => [i.manufacturer_color, i.user_color]).filter((i) => i) as string[], [items])
+  const sizes: string[] = useMemo(() => uniq(items?.flatMap((i: Item) => [i.manufacturer_size, i.user_size]).filter((i) => i)) as string[], [items])
+  const colors: string[] = useMemo(() => uniq(items?.flatMap((i: Item) => [i.manufacturer_color, i.user_color]).filter((i) => i)) as string[], [items])
 
   // Form management
 
