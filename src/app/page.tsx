@@ -1,8 +1,8 @@
 'use client'
 import { categoryDisplayName, displayCurrency, displayDate } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { Accordion, AccordionItem, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Divider, Group, HoverCard, Menu, Modal, NumberInput, RangeSlider, RangeSliderProps, RangeSliderValue, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
-import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconStarFilled, IconStarOff, IconTableDown, IconTableImport, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
+import { Accordion, AccordionItem, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Divider, Group, HoverCard, Menu, Modal, NumberInput, RangeSlider, RangeSliderProps, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconStarFilled, IconStarOff, IconTableDown, IconTableImport, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
 import _, { max, min, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import React, { forwardRef, useContext, useEffect, useMemo, useState } from "react";
@@ -178,7 +178,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
             return (
               <HoverCard withinPortal width="15rem">
                 <HoverCard.Target>
-                  <RatingBadge rating={rating} />
+                  <Rating readOnly value={rating || 0} />
                 </HoverCard.Target>
                 <HoverCard.Dropdown>
                   <Text>{rating_note}</Text>
@@ -187,13 +187,13 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
             )
           } else {
             return (
-              <RatingBadge rating={rating} />
+              <Rating readOnly />
             )
           }
         }
       },
       { accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ price }) => price ? <Text>{displayCurrency(price)}</Text> : null },
-      { accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ purchase_date }) => purchase_date ? <Text>{displayDate(purchase_date)}</Text> : null },
+      { accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ purchase_date, wishlist }) => purchase_date ? <Text>{displayDate(purchase_date)}</Text> : wishlist ? <Center><Badge size="lg" color="yellow.5" radius="sm"><IconShoppingCartStar size={16}/> Wishlisted</Badge></Center> : null },
       { accessor: 'user_size', resizable: true, draggable: true, toggleable: true },
       { accessor: 'user_color', resizable: true, draggable: true, toggleable: true },
       { accessor: 'manufacturer_size', resizable: true, draggable: true, toggleable: true },
@@ -229,32 +229,6 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
     />
   )
 }
-
-const RatingBadge = forwardRef<HTMLDivElement, React.ComponentPropsWithoutRef<'div'> & { rating: number | undefined }>((props: any, ref) => {
-  if (props.rating && props.rating > 0) {
-    return (
-      <Center ref={ref} {...props}>
-        <Badge size="lg" radius="sm" color="yellow.5">
-          <Group gap={1}>
-            <Text fw="bold">{props.rating}</Text>
-            <IconStarFilled size={16} />
-          </Group>
-        </Badge>
-      </Center>
-    )
-  } else {
-    return (
-      <Center ref={ref} {...props}>
-        <Badge size="lg" radius="sm" color="red">
-          <Center>
-            <IconStarOff size={16} />
-          </Center>
-        </Badge>
-      </Center>
-    )
-  }
-})
-RatingBadge.displayName = "RatingBadge"
 
 function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: any, hide: any }) {
   const allFilterGroups = ["general", "purchase", "specifications"]
