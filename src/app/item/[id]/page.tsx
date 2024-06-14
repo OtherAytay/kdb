@@ -57,6 +57,11 @@ export default function Home({ params }: { params: { id: string } }) {
 function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
     const colorScheme = useComputedColorScheme()
 
+    let itemName = <Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title>
+    if (item.url) {
+        itemName = <Anchor href={item.url}><Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title></Anchor>
+    }
+
     let brandDisplay = (<Title ta="center" order={2}><Text fz="h4">{categoryDisplayName[item.category]}</Text></Title>)
     if (brand) {
         brandDisplay = (<Title ta="center" order={2}><Text fz="h4">{categoryDisplayName[item.category]} by <Anchor href={brand.url} inherit>{brand.name}</Anchor></Text></Title>)
@@ -140,7 +145,7 @@ function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
     return (
         <Card withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
             <Card.Section withBorder inheritPadding p="xs">
-                <Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title>
+                {itemName}
                 {brandDisplay}
             </Card.Section>
             {purchase}
