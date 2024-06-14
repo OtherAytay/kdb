@@ -7,6 +7,7 @@ import { app } from "@/app/mongo"
 import { useMemo, useEffect } from "react";
 import { createBrand, createField } from "../kdb";
 import { Category, Brand, Item, Field, FieldType, categoryList } from "../kdb-types";
+import { uniq } from "lodash";
 
 export interface ItemFormType {
     name: string,
@@ -42,10 +43,10 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
     const generalInfoColor = fieldColorOptions["general"]
 
     const [items, setItems] = useSessionStorage<Item[]>({key: "items"})
-    const manufacturerColors: string[] = useMemo(() => items?.map((i: Item) => i.manufacturer_color).filter((i) => i) as string[], [items])
-    const userColors: string[] = useMemo(() => items?.map((i: Item) => i.user_color).filter((i) => i) as string[], [items])
-    const manufacturerSizes: string[] = useMemo(() => items?.map((i: Item) => i.manufacturer_size).filter((i) => i) as string[], [items])
-    const userSizes: string[] = useMemo(() => items?.map((i: Item) => i.user_size).filter((i) => i) as string[], [items])
+    const manufacturerColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_color).filter((i) => i)) as string[], [items])
+    const userColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_color).filter((i) => i)) as string[], [items])
+    const manufacturerSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_size).filter((i) => i)) as string[], [items])
+    const userSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_size).filter((i) => i)) as string[], [items])
 
     return (
         <Card p="lg" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
