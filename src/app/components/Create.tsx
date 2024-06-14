@@ -84,6 +84,7 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                         flex="5"
                         label="Brand"
                         allowDeselect
+                        searchable
                         placeholder="DildoStore"
                         data={brands?.map((b: Brand) => { return { label: b.name, value: b._id as string } })}
                         size="md"
