@@ -135,6 +135,7 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                                 color={generalInfoColor}
                                 onLabel={<IconShoppingCartStar />}
                                 offLabel={<IconShoppingCartOff />}
+                                checked={itemForm.values.wishlist}
                                 {...itemForm.getInputProps('wishlist')}
                             />
                         </Tooltip>

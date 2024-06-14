@@ -53,7 +53,7 @@ export default function Home({ params }: { params: { id: string } }) {
                 url: item.url,
                 image: item.image,
                 price: item.price,
-                purchase_date: new Date(item.purchase_date as Date),
+                purchase_date: item.purchase_date ? new Date(item.purchase_date as Date) : new Date(),
                 wishlist: item.wishlist,
                 description: item.description,
                 rating: item.rating,
@@ -73,8 +73,14 @@ export default function Home({ params }: { params: { id: string } }) {
 
     function submit(values: ItemFormType) {
         if (app.currentUser) {
-            const { features, ...rest } = values
+            const { features, wishlist, purchase_date, ...rest } = values
             const updatedItem: Item = { ...rest, category: category, owner_id: app.currentUser.id }
+            if (wishlist) { 
+                updatedItem.wishlist = true
+            } else {
+                updatedItem.purchase_date = purchase_date
+            }
+
             features.forEach((feature: string) => updatedItem[`feature_${feature}`] = true)
 
             editItem(item._id as string, updatedItem).then(() => {

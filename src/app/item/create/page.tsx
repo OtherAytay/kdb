@@ -66,8 +66,13 @@ export default function Home() {
 
     function submit(values: ItemFormType) {
         if (app.currentUser) {
-            const {features, ...rest} = values
+            const {features, wishlist, purchase_date, ...rest} = values
             const item: Item = {...rest, category: category, owner_id: app.currentUser.id }
+            if (wishlist) { 
+                item.wishlist = true
+            } else {
+                item.purchase_date = purchase_date
+            }
             features.forEach((feature: string) => item[`feature_${feature}`] = true)
              
             createItem(item).then(() => {

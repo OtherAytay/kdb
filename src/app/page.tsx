@@ -292,6 +292,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
       rating_note: "",
       price: [0, 100],
       purchase_date: [new Date(0), new Date(0)],
+      wishlist: ["purchased", "wishlisted"],
       size: "",
       color: "",
     },
@@ -304,6 +305,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
       rating_note: { keyword: values.rating_note },
       price: [{ operation: "geq", value: values.price[0] }, { operation: "leq", value: values.price[1] }],
       purchase_date: [{ operation: "geq", value: values.purchase_date[0] }, { operation: "leq", value: values.purchase_date[1] }],
+      wishlist: { options: values.wishlist },
       user_size: { keyword: values.size },
       manufacturer_size: { keyword: values.size },
       user_color: { keyword: values.color },
@@ -324,6 +326,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
         rating_note: "",
         price: [0, maxPrice as number],
         purchase_date: rangePurchaseDate as Date[],
+        wishlist: ["purchased", "wishlisted"],
         size: "",
         color: "",
       })
@@ -442,6 +445,17 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   {...filterForm.getInputProps('purchase_date')}
                 />
+
+                {/* Wishlist */}
+                <Checkbox.Group
+                  label="Wishlist"
+                  labelProps={{ fz: "xl", mb: "sm" }}
+                  {...filterForm.getInputProps('wishlist')}>
+                  <Stack gap="xs">
+                    <Checkbox size="lg" label="Purchased" value="purchased" />
+                    <Checkbox size="lg" label="Wishlisted" value="wishlisted" />
+                  </Stack>
+                </Checkbox.Group>
               </Stack>
             </Accordion.Panel>
           </Accordion.Item>
@@ -726,6 +740,14 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
       if (brand) {
         item_val = brand.name
       } else { continue }
+    } else if (attribute == "wishlist") {
+        if (item.wishlist) {
+          item_val = "wishlisted"
+        } else if (item.purchase_date) {
+          item_val = "purchased"
+        } else {
+          item_val = ""
+        }
     } else {
       item_val = item[attribute as keyof Item]
     }
