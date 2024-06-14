@@ -202,7 +202,7 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                     />
                     {/* User Color */}
                     <Autocomplete
-                        label="User Size"
+                        label="User Color"
                         description="Color as specificed by user"
                         placeholder="Silver"
                         data={userColors}
