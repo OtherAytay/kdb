@@ -173,7 +173,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
         }
       },
       {
-        accessor: 'rating', resizable: true, draggable: true, toggleable: true, render: ({ rating, rating_note }) => {
+        accessor: 'rating', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ rating, rating_note }) => {
           if (rating_note) {
             return (
               <HoverCard withinPortal width="15rem">
@@ -211,7 +211,9 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
       shadow="sm"
       borderRadius="sm"
       mih={150}
+      height="77vh"
       fz={"md"}
+      scrollAreaProps={{offsetScrollbars: true}}
 
       // selection
       selectedRecords={selected}
