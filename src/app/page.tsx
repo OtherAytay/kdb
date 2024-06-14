@@ -193,7 +193,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
         }
       },
       { accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ price }) => price ? <Text>{displayCurrency(price)}</Text> : null },
-      { accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ purchase_date, wishlist }) => purchase_date ? <Text>{displayDate(purchase_date)}</Text> : wishlist ? <Center><Badge size="lg" color="yellow.5" radius="sm"><IconShoppingCartStar size={16}/> Wishlisted</Badge></Center> : null },
+      { accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ purchase_date, wishlist }) => purchase_date ? <Text>{displayDate(purchase_date)}</Text> : wishlist ? <Center><Badge size="lg" color="yellow.5" radius="sm"><IconShoppingCartStar size={16} /> Wishlisted</Badge></Center> : null },
       { accessor: 'user_size', resizable: true, draggable: true, toggleable: true },
       { accessor: 'user_color', resizable: true, draggable: true, toggleable: true },
       { accessor: 'manufacturer_size', resizable: true, draggable: true, toggleable: true },
@@ -251,8 +251,10 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
     }
   }, [items])
 
-  const sizes: string[] = useMemo(() => uniq(items?.flatMap((i: Item) => [i.manufacturer_size, i.user_size]).filter((i) => i)) as string[], [items])
-  const colors: string[] = useMemo(() => uniq(items?.flatMap((i: Item) => [i.manufacturer_color, i.user_color]).filter((i) => i)) as string[], [items])
+  const manufacturerColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_color).filter((i) => i)) as string[], [items])
+  const userColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_color).filter((i) => i)) as string[], [items])
+  const manufacturerSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_size).filter((i) => i)) as string[], [items])
+  const userSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_size).filter((i) => i)) as string[], [items])
 
   // Form management
 
@@ -267,8 +269,10 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
       price: [0, 100],
       purchase_date: [new Date(0), new Date(0)],
       wishlist: ["purchased", "wishlisted"],
-      size: "",
-      color: "",
+      user_size: "",
+      user_color: "",
+      manufacturer_size: "",
+      manufacturer_color: "",
     },
     transformValues: (values) => ({
       name: { keyword: values.name },
@@ -280,10 +284,10 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
       price: [{ operation: "geq", value: values.price[0] }, { operation: "leq", value: values.price[1] }],
       purchase_date: [{ operation: "geq", value: values.purchase_date[0] }, { operation: "leq", value: values.purchase_date[1] }],
       wishlist: { options: values.wishlist },
-      user_size: { keyword: values.size },
-      manufacturer_size: { keyword: values.size },
-      user_color: { keyword: values.color },
-      manufacturer_color: { keyword: values.color },
+      user_size: { keyword: values.user_size },
+      user_color: { keyword: values.user_color },
+      manufacturer_size: { keyword: values.manufacturer_size },
+      manufacturer_color: { keyword: values.manufacturer_color },
     }),
     // doesn't work, fallback to useEffect
     // onValuesChange: 
@@ -301,8 +305,10 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
         price: [0, maxPrice as number],
         purchase_date: rangePurchaseDate as Date[],
         wishlist: ["purchased", "wishlisted"],
-        size: "",
-        color: "",
+        user_size: "",
+        user_color: "",
+        manufacturer_size: "",
+        manufacturer_color: "",
       })
       filterForm.reset()
     }
@@ -437,22 +443,40 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
             <Accordion.Control><Text fz="xl" fw="bold">Specifications</Text></Accordion.Control>
             <Accordion.Panel>
               <Stack>
-                {/* Size */}
+                {/* User Size */}
                 <Autocomplete
-                  label="Size"
+                  label="User Size"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="Small"
-                  data={sizes}
-                  {...filterForm.getInputProps('size')}
+                  data={userSizes}
+                  {...filterForm.getInputProps('user_size')}
                 />
 
-                {/* Color */}
+                {/* User Color */}
                 <Autocomplete
-                  label="Color"
+                  label="User Color"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="Silver"
-                  data={colors}
-                  {...filterForm.getInputProps('color')}
+                  data={userColors}
+                  {...filterForm.getInputProps('user_color')}
+                />
+
+                {/* Manufacturer Size */}
+                <Autocomplete
+                  label="Manufacturer Size"
+                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  placeholder="Small"
+                  data={manufacturerSizes}
+                  {...filterForm.getInputProps('manufacturer_size')}
+                />
+
+                {/* Manufacturer Color */}
+                <Autocomplete
+                  label="Manufacturer Color"
+                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  placeholder="Silver"
+                  data={manufacturerColors}
+                  {...filterForm.getInputProps('manufacturer_color')}
                 />
               </Stack>
             </Accordion.Panel>
@@ -586,84 +610,6 @@ function RangeFilterInput({ min, max, step, minRange, marks, autoMark, label, la
   )
 }
 
-// interface DateRangeFilterInputProps {
-//   min: Date;
-//   max: Date;
-//   step?: number;
-//   minRange?: number;
-//   marks?: { value: Date, label?: React.ReactNode }[]
-//   autoMark?: number
-//   label?: string;
-//   labelProps?: any;
-//   description?: string;
-//   prefix?: string;
-
-//   // Input Props
-//   value?: [number, number];
-//   defaultValue?: [number, number];
-//   onChange?: (value: RangeSliderValue) => void;
-//   onFocus?: (event: React.FocusEvent<HTMLInputElement>) => void;
-//   onBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
-//   error?: string;
-// }
-
-// function DateRangeFilterInput({ min, max, step, minRange, marks, autoMark, label, labelProps, description, prefix, value, defaultValue, onChange, onFocus, onBlur, error }: DateRangeFilterInputProps) {
-
-//   let autoMarks = marks
-//   if (autoMark) {
-//     let interval: number = (max.getTime() - min.getTime()) / (autoMark - 1)
-//     autoMarks = []
-//     for (let i = 0; i <= autoMark; i++) {
-//       autoMarks.push({ value: interval * i })
-//     }
-//   }
-
-//   function changeLow(low: string | number) {
-//     let lowValue = typeof low == "string" ? parseInt(low) : low
-//     if (onChange) {
-//       onChange([lowValue, value ? value[1] : max])
-//     }
-//   }
-
-//   function changeHigh(high: string | number) {
-//     let highValue = typeof high == "string" ? parseInt(high) : high
-//     if (onChange) {
-//       onChange([value ? value[0] : min, highValue])
-//     }
-//   }
-
-//   return (
-//     <Stack gap={0}>
-//       <Text {...labelProps}>{label}</Text>
-//       <Text c="dimmed">{description}</Text>
-//       <RangeSlider
-//         min={min.getTime()}
-//         max={max.getTime()}
-//         minRange={minRange || 0}
-//         step={step || 1}
-//         showLabelOnHover={false}
-//         marks={autoMarks}
-//         mb="xs"
-//         value={value}
-//         defaultValue={defaultValue}
-//         onChange={onChange}
-//         onFocus={onFocus}
-//         onBlur={onBlur}
-//       />
-//       <Group grow gap="xs" wrap="nowrap">
-//         <DatePickerInput
-//           value={value ? value[0] : undefined}
-//           defaultValue={defaultValue}
-//         />
-//         <DatePickerInput
-//           value={value ? value[1] : undefined}
-//         />
-//       </Group>
-//       {error && <Text c="red">{error}</Text>}
-//     </Stack>
-//   )
-// }
-
 interface FilterFormType {
   name: KeywordValue
   category: MemberValue
@@ -708,9 +654,6 @@ interface MemberFilter {
 
 function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
   var pass = true
-  console.log(filters)
-  var sizePass = filters.user_size || filters.manufacturer_size ? false : true
-  var colorPass = filters.user_color || filters.manufacturer_color ? false : true
   for (const [attribute, filter] of Object.entries(filters)) {
     let item_val = null
     if (attribute == "brand") {
@@ -718,13 +661,13 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
         item_val = brand.name
       } else { continue }
     } else if (attribute == "wishlist") {
-        if (item.wishlist) {
-          item_val = "wishlisted"
-        } else if (item.purchase_date) {
-          item_val = "purchased"
-        } else {
-          item_val = ""
-        }
+      if (item.wishlist) {
+        item_val = "wishlisted"
+      } else if (item.purchase_date) {
+        item_val = "purchased"
+      } else {
+        item_val = ""
+      }
     } else {
       item_val = item[attribute as keyof Item]
     }
@@ -757,13 +700,7 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
 
       // Keyword filter
     } else if ("keyword" in filter && typeof item_val == "string") {
-      if (["user_size", "manufacturer_size"].includes(attribute)) {
-        sizePass = sizePass || item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
-      } else if (["user_color", "manufacturer_color"].includes(attribute)) {
-        colorPass = colorPass || item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
-      } else {
-        pass = pass && item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
-      }
+      pass = pass && item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
 
       // Member filter
     } else if ("options" in filter) {
@@ -772,7 +709,7 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
     console.log(`${attribute}: ${pass} - value: ${item_val}`)
   }
 
-  return pass && sizePass && colorPass
+  return pass
 }
 
 function ConfirmDeleteModal({ type, count, deleteHandler, opened, onClose }: { type: TableType, count: number, deleteHandler: any, opened: boolean, onClose: any }) {
