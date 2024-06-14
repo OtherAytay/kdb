@@ -420,9 +420,9 @@ export function CreateBrandModal({ opened, onClose }: { opened: boolean, onClose
                     </Center>
                     {/* Rating Note */}
                     <Textarea
-                        label="Note"
+                        label="Rating Note"
                         placeholder="Details about this brand..."
-                        {...brandForm.getInputProps('note')}
+                        {...brandForm.getInputProps('rating_note')}
                     />
                     <Button type="submit">Create Brand</Button>
                 </Stack>
