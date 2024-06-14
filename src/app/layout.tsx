@@ -77,6 +77,8 @@ export function Navbar() {
   const links = [
     { link: '/', label: 'Home' },
     { link: '/item/create', label: 'Create' },
+    { link: '/list', label: 'List' },
+    // { link: '/profile', label: 'Profile' },
   ];
   const [userName, setUserName] = useState("")
 
