@@ -45,7 +45,7 @@ export default function Home() {
                 brand_id: "",
                 url: "",
                 image: "",
-                price: 0,
+                price: null,
                 purchase_date: new Date(),
                 wishlist: false,
                 description: "",
