@@ -708,6 +708,8 @@ interface MemberFilter {
 
 function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
   var pass = true
+  var sizePass = false
+  var colorPass = false
   for (const [attribute, filter] of Object.entries(filters)) {
     let item_val = null
     if (attribute == "brand") {
@@ -726,7 +728,7 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
       item_val = item[attribute as keyof Item]
     }
 
-    const skipEmpty = ["description", "user_size", "user_color"]
+    const skipEmpty = ["description", "user_size", "user_color", "manufacturer_size", "manufacturer_color"]
     if (item_val == undefined || item_val == null) { continue }
     if (item_val == "" && !skipEmpty.includes(attribute)) { continue }
 
@@ -754,16 +756,22 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
 
       // Keyword filter
     } else if ("keyword" in filter && typeof item_val == "string") {
-      pass = pass && item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
+      if (["user_size", "manufacturer_size"].includes(attribute)) {
+        sizePass = sizePass || item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
+      } else if (["user_color", "manufacturer_color"].includes(attribute)) {
+        colorPass = colorPass || item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
+      } else {
+        pass = pass && item_val.toLowerCase().includes(filter["keyword"].toLowerCase())
+      }
 
       // Member filter
     } else if ("options" in filter) {
       pass = pass && filter.options.includes(item_val as string | number)
     }
-    //console.log(`${attribute}: ${pass}`)
+    console.log(`${attribute}: ${pass} - value: ${item_val}`)
   }
 
-  return pass
+  return pass && sizePass && colorPass
 }
 
 function ConfirmDeleteModal({ type, count, deleteHandler, opened, onClose }: { type: TableType, count: number, deleteHandler: any, opened: boolean, onClose: any }) {
