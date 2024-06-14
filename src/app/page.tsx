@@ -682,7 +682,7 @@ type FilterSet = {
 }
 
 type FilterAttribute = KeywordAttribute | RangeAttribute | MemberAttribute;
-type KeywordAttribute = "name" | "brand" | "description" | "size" | "color" | ""
+type KeywordAttribute = "name" | "brand" | "description" | "user_size" | "user_color" | "manufacturer_size" | "manufacturer_color" | ""
 type KeywordValue = string
 type RangeAttribute = "rating" | "price" | "purchase_date" | ""
 type RangeValue = [RangeValueEnd, RangeValueEnd]
@@ -708,8 +708,9 @@ interface MemberFilter {
 
 function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
   var pass = true
-  var sizePass = false
-  var colorPass = false
+  console.log(filters)
+  var sizePass = filters.user_size || filters.manufacturer_size ? false : true
+  var colorPass = filters.user_color || filters.manufacturer_color ? false : true
   for (const [attribute, filter] of Object.entries(filters)) {
     let item_val = null
     if (attribute == "brand") {
