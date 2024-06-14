@@ -161,7 +161,7 @@ function PropertyCard({ item }: { item: Item }) {
     const propertyColor = fieldColorOptions["property"]
 
     type Property = [string, any]
-    const properties: Property[] = Object.entries(item).filter(([key, value]) => key.startsWith("property_"))
+    const properties: Property[] = Object.entries(item).filter(([key, value]) => key.startsWith("property_") && value)
 
     return (
         <Card withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
@@ -190,7 +190,7 @@ function FeatureCard({ item }: { item: Item }) {
     const featureColor = fieldColorOptions["feature"]
 
     type Feature = [string, any]
-    const features: Feature[] = Object.entries(item).filter(([key, value]) => key.startsWith("feature_"))
+    const features: Feature[] = Object.entries(item).filter(([key, value]) => key.startsWith("feature_") && value)
     const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields", getInitialValueInEffect: true })
 
     return (
@@ -220,7 +220,7 @@ function DimensionCard({ item }: { item: Item }) {
     const dimensionColor = fieldColorOptions["dimension"]
 
     type Dimension = [string, any]
-    const properties: Dimension[] = Object.entries(item).filter(([key, value]) => key.startsWith("dimension_"))
+    const properties: Dimension[] = Object.entries(item).filter(([key, value]) => key.startsWith("dimension_") && value)
 
     return (
         <Card withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
