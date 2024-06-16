@@ -1,18 +1,18 @@
 'use client'
-import { categoryDisplayName, displayCurrency, displayDate } from "@/app/utilities";
+import { categoryDisplayName, displayCurrency, displayDate, median, medianBy } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { Accordion, AccordionItem, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Divider, Group, HoverCard, Menu, Modal, MultiSelect, NumberInput, RangeSlider, RangeSliderProps, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
-import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconStarFilled, IconStarOff, IconTableDown, IconTableImport, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
-import _, { max, min, uniq } from 'lodash';
+import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, HoverCard, Menu, Modal, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
+import _, { max, mean, meanBy, min, sumBy, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
-import React, { forwardRef, useContext, useEffect, useMemo, useState } from "react";
-import { Brand, Category, Item, categoryList } from "./kdb-types";
+import React, { useContext, useEffect, useMemo, useState } from "react";
+import { Brand, Item, categoryList } from "./kdb-types";
 
+import { DatePickerInput } from "@mantine/dates";
+import { useForm } from "@mantine/form";
 import { useDebouncedState, useDisclosure, useSessionStorage } from "@mantine/hooks";
 import { deleteItems, fetchAll } from "./kdb";
 import { CollapseContext, PageContext } from "./layout";
-import { useForm } from "@mantine/form";
-import { DatePickerInput } from "@mantine/dates";
 
 type TableType = "items" | "brands" | "fields"
 
@@ -135,7 +135,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
             <Avatar src={image} radius="sm" />
             <Anchor href={"/item/" + _id}>{name}</Anchor>
           </Group>
-        )
+        ), footer: <Text>{items?.length} Items</Text>
       },
       { accessor: 'category', resizable: true, draggable: true, toggleable: true, render: ({ category }) => categoryDisplayName[category] },
       {
@@ -190,10 +190,30 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
               <Rating readOnly />
             )
           }
-        }
+        }, footer:
+          <Tooltip label={`Average Rating: ${meanBy(items?.filter((i: Item) => i.rating), "rating")}`}>
+            <Rating readOnly fractions={10} value={meanBy(items?.filter((i: Item) => i.rating), "rating")} />
+          </Tooltip>
       },
-      { accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ price }) => price ? <Text>{displayCurrency(price)}</Text> : null, footer: <Text>{displayCurrency(items.reduce((acc, i: Item) => i.price ? acc + i.price : acc, 0))}</Text> },
-      { accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ purchase_date, wishlist }) => purchase_date ? <Text>{displayDate(purchase_date)}</Text> : wishlist ? <Center><Badge size="lg" color="yellow.5" radius="sm"><IconShoppingCartStar size={16} /> Wishlisted</Badge></Center> : null },
+      {
+        accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true,
+        render: ({ price }) => price ? <Text>{displayCurrency(price)}</Text> : null,
+        footer:
+          <Tooltip label={`Average Price: ${displayCurrency(meanBy(items, "price"))}, Median Price: ${displayCurrency(medianBy(items, 'price'))}, Total Price: ${displayCurrency(sumBy(items, "price"))}`}>
+            <Text>{displayCurrency(sumBy(items, "price"))}</Text>
+          </Tooltip>
+      },
+      {
+        accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true,
+        render: ({ purchase_date, wishlist }) =>
+          purchase_date ? <Text>{displayDate(purchase_date)}</Text>
+            : wishlist ? <Center><Badge size="lg" color="yellow.5" radius="sm"><IconShoppingCartStar size={16} /> Wishlisted</Badge></Center>
+              : null,
+        footer:
+          <Tooltip label={`Average Age: ${mean(items?.filter((i: Item) => i.purchase_date).map((i: Item) => i.purchase_date ? ((new Date()).getTime() - (new Date(i.purchase_date)).getTime()) / 86400000 : null)).toFixed(2)} Days, Median Age: ${median(items?.filter((i: Item) => i.purchase_date).map((i: Item) => i.purchase_date ? ((new Date()).getTime() - (new Date(i.purchase_date)).getTime()) / 86400000 : null)).toFixed(2)} Days`}>
+            <Text>{mean(items?.filter((i: Item) => i.purchase_date).map((i: Item) => i.purchase_date ? ((new Date()).getTime() - (new Date(i.purchase_date)).getTime()) / 86400000 : null)).toFixed(0)} Days</Text>
+          </Tooltip>
+      },
       { accessor: 'user_size', resizable: true, draggable: true, toggleable: true },
       { accessor: 'user_color', resizable: true, draggable: true, toggleable: true },
       { accessor: 'manufacturer_size', resizable: true, draggable: true, toggleable: true },
@@ -729,3 +749,4 @@ function ConfirmDeleteModal({ type, count, deleteHandler, opened, onClose }: { t
     </Modal>
   )
 }
+
