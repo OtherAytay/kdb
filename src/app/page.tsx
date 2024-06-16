@@ -1,7 +1,7 @@
 'use client'
 import { categoryDisplayName, displayCurrency, displayDate, median, medianBy } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, HoverCard, Menu, Modal, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, HoverCard, InputVariant, Menu, Modal, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
 import _, { debounce, max, mean, meanBy, min, sumBy, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
@@ -379,6 +379,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
               <Stack>
                 {/* Item Name */}
                 <TextInput
+                  variant="filled"
                   label="Item Name"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="Dildinator 3000"
@@ -401,6 +402,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 
                 {/* Brand Name */}
                 <TextInput
+                  variant="filled"
                   label="Brand Name"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="DildoStore"
@@ -409,6 +411,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 
                 {/* Description */}
                 <TextInput
+                  variant="filled"
                   label="Description"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="Search descriptions..."
@@ -427,6 +430,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 
                 {/* Rating Note */}
                 <TextInput
+                  variant="filled"
                   label="Rating Note"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="Search rating notes..."
@@ -441,6 +445,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
               <Stack>
                 {/* Price */}
                 <RangeFilterInput
+                  variant="filled"
                   min={0}
                   max={maxPrice || 100}
                   step={0.01}
@@ -454,6 +459,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 
                 {/* Purchase Date */}
                 <DatePickerInput
+                  variant="filled"
                   type="range"
                   label="Purchase Date"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
@@ -479,6 +485,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
               <Stack>
                 {/* User Size */}
                 <Autocomplete
+                  variant="filled"
                   label="User Size"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="Small"
@@ -488,6 +495,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 
                 {/* User Color */}
                 <Autocomplete
+                  variant="filled"
                   label="User Color"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="Silver"
@@ -497,6 +505,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 
                 {/* Manufacturer Size */}
                 <Autocomplete
+                  variant="filled"
                   label="Manufacturer Size"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="Small"
@@ -506,6 +515,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 
                 {/* Manufacturer Color */}
                 <Autocomplete
+                  variant="filled"
                   label="Manufacturer Color"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="Silver"
@@ -554,6 +564,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 }
 
 interface RangeFilterInputProps {
+  variant: InputVariant;
   min: number;
   max: number;
   step?: number;
@@ -575,7 +586,7 @@ interface RangeFilterInputProps {
   error?: string;
 }
 
-function RangeFilterInput({ min, max, step, minRange, marks, autoMark, label, labelProps, description, prefix, decimalScale, value, defaultValue, onChange, onFocus, onBlur, error }: RangeFilterInputProps) {
+function RangeFilterInput({ variant, min, max, step, minRange, marks, autoMark, label, labelProps, description, prefix, decimalScale, value, defaultValue, onChange, onFocus, onBlur, error }: RangeFilterInputProps) {
 
   let autoMarks = marks
   if (autoMark) {
@@ -620,6 +631,7 @@ function RangeFilterInput({ min, max, step, minRange, marks, autoMark, label, la
       />
       <Group gap="xs" wrap="nowrap">
         <NumberInput
+          variant="filled"
           min={min}
           max={value ? value[1] : max}
           step={step || 1}
@@ -630,6 +642,7 @@ function RangeFilterInput({ min, max, step, minRange, marks, autoMark, label, la
           onChange={changeLow}
         />
         <NumberInput
+          variant="filled"
           min={value ? value[0] : min}
           max={max}
           step={step || 1}
