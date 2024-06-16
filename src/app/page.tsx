@@ -186,7 +186,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
             )
           } else {
             return (
-              <Rating readOnly />
+              <Rating readOnly rating={rating || 0}/>
             )
           }
         }, footer:
