@@ -318,8 +318,9 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
   })
 
   useEffect(() => {
-    let storedFilters = sessionStorage["filters"] ? JSON.parse(sessionStorage["filters"]) : {}
     if (maxPrice && rangePurchaseDate) {
+      let storedFilters = sessionStorage["filters"] ? JSON.parse(sessionStorage["filters"]) : {}
+      let storedPurchaseDate = storedFilters && storedFilters.purchase_date ? [new Date(storedFilters.purchase_date[0]), new Date(storedFilters.purchase_date[1])] : null
       filterForm.setInitialValues({
         name: storedFilters.name || "",
         category: storedFilters.category || categoryList.map((c) => c.value),
@@ -328,7 +329,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
         rating: storedFilters.rating || [1, 5],
         rating_note: storedFilters.rating_note || "",
         price: storedFilters.price || [0, maxPrice as number],
-        purchase_date: [new Date(storedFilters.purchase_date[0]), new Date(storedFilters.purchase_date[1])] || rangePurchaseDate as Date[],
+        purchase_date: storedPurchaseDate || rangePurchaseDate as Date[],
         wishlist: storedFilters.wishlist || ["purchased", "wishlisted"],
         user_size: storedFilters.user_size || "",
         user_color: storedFilters.user_color || "",
