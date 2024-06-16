@@ -66,7 +66,7 @@ export default function Home() {
 
   return (
     <>
-      <FilterPanel items={items} setFilters={setFilters} hide={collapseContext?.toggle} />
+      <FilterPanel items={items} brands={brands} setFilters={setFilters} hide={collapseContext?.toggle} />
       <AppShell.Main mt="md">
         <Container size="xl">
           <Stack>
@@ -254,7 +254,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
   )
 }
 
-function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: any, hide: any }) {
+function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brands: Brand[], setFilters: any, hide: any }) {
   const allFilterGroups = ["general", "purchase", "specifications"]
   const [openFilterGroups, setOpenFilterGroups] = useState<string[]>(allFilterGroups)
   const [continuousFilter, setContinuousFilter] = useSessionStorage({ key: "continuous_filter", defaultValue: false })
@@ -279,6 +279,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
   const userColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_color).filter((i) => i)) as string[], [items])
   const manufacturerSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_size).filter((i) => i)) as string[], [items])
   const userSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_size).filter((i) => i)) as string[], [items])
+  const brandNames = useMemo(() => uniq(brands?.map((b: Brand) => b.name)), [brands])
 
   // Form management
 
@@ -418,11 +419,12 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
                 </Checkbox.Group>
 
                 {/* Brand Name */}
-                <TextInput
+                <Autocomplete
                   variant="filled"
                   label="Brand Name"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
                   placeholder="DildoStore"
+                  data={brandNames}
                   {...filterForm.getInputProps('brand')}
                 />
 
@@ -724,7 +726,7 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
     if (attribute == "brand") {
       if (brand) {
         item_val = brand.name
-      } else { continue }
+      } else { item_val = "" }
     } else if (attribute == "wishlist") {
       if (item.wishlist) {
         item_val = "wishlisted"
@@ -737,9 +739,9 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
       item_val = item[attribute as keyof Item]
     }
 
-    const skipEmpty = ["description", "user_size", "user_color", "manufacturer_size", "manufacturer_color"]
+    const omitEmpty = ["brand", "description", "user_size", "user_color", "manufacturer_size", "manufacturer_color"]
     if (item_val == undefined || item_val == null) { continue }
-    if (item_val == "" && !skipEmpty.includes(attribute)) { continue }
+    if (item_val == "" && !omitEmpty.includes(attribute)) { continue }
 
     // Range filter
     if (Array.isArray(filter)) {
@@ -771,7 +773,7 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
     } else if ("options" in filter) {
       pass = pass && filter.options.includes(item_val as string | number)
     }
-    //console.log(`${attribute}: ${pass} - value: ${item_val}`)
+    console.log(`${attribute}: ${pass} - value: ${item_val}`)
   }
 
   return pass
