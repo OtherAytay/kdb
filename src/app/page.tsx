@@ -133,7 +133,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
     columns: [
       {
         accessor: 'name', title: 'Name', sortable: true, width: "20rem", resizable: true, draggable: true, render: ({ _id, name, image }, idx) => (
-          <Group key={idx}>
+          <Group key={idx} wrap="nowrap">
             <Avatar src={image} radius="sm" />
             <Anchor href={"/item/" + _id}>{name}</Anchor>
           </Group>
