@@ -4,6 +4,7 @@ export const categoryDisplayName = {
     "bdsm": "BDSM Gear",
     "clothing": "Clothing",
     "cosmetic": "Cosmetic",
+    "gadget": "Gadget"
 }
 
 export function displayDate(date: Date) {
@@ -41,4 +42,20 @@ export function saveAs(content: any, fileName: string) {
     if (isBlob) {
         window.URL.revokeObjectURL(url);
     }
+}
+
+export function median(array: any[]) { 
+    if (!array) { return NaN }
+    array.sort((a, b) => b - a); 
+    const length = array.length; 
+    if (length % 2 == 0) { 
+        return (array[length / 2] + array[(length / 2) - 1]) / 2; 
+    } else { 
+        return array[Math.floor(length / 2)]; 
+    } 
+}
+
+export function medianBy(array: any[], attribute: string) {
+    if (!array) { return NaN }
+    return median(array.map((e: any) => e[attribute]))
 }
