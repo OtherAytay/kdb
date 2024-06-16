@@ -250,7 +250,7 @@ function DimensionCard({ item }: { item: Item }) {
     return (
         <Card withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
             <Card.Section withBorder p="sm">
-                <Title ta="center" order={2}><Text fz="h3" fw="bold" c={dimensionColor}>Properties</Text></Title>
+                <Title ta="center" order={2}><Text fz="h3" fw="bold" c={dimensionColor}>Dimensions</Text></Title>
             </Card.Section>
             <Card.Section>
                 <Table withColumnBorders withTableBorder>
