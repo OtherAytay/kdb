@@ -1,13 +1,13 @@
-import { useComputedColorScheme, Card, Title, Center, SegmentedControl, SimpleGrid, Text, TextInput, Select, ActionIcon, NumberInput, Group, Tooltip, Switch, Stack, Textarea, Rating, Autocomplete, ScrollArea, Button, Checkbox, Modal, TagsInput } from "@mantine/core";
+import { app } from "@/app/mongo";
+import { ActionIcon, Autocomplete, Button, Card, Center, Checkbox, Group, Modal, NumberInput, Rating, ScrollArea, SegmentedControl, Select, SimpleGrid, Stack, Switch, TagsInput, Text, TextInput, Textarea, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { UseFormReturnType, useForm } from "@mantine/form";
 import { useSessionStorage } from "@mantine/hooks";
-import { IconPlus, IconCurrencyDollar, IconShoppingCartStar, IconShoppingCartOff } from "@tabler/icons-react";
-import { app } from "@/app/mongo"
-import { useMemo, useEffect } from "react";
-import { createBrand, createField } from "../kdb";
-import { Category, Brand, Item, Field, FieldType, categoryList } from "../kdb-types";
+import { IconBrowser, IconCurrencyDollar, IconPhoto, IconPlus, IconShoppingCartOff, IconShoppingCartStar } from "@tabler/icons-react";
 import { uniq } from "lodash";
+import { useEffect, useMemo } from "react";
+import { createBrand, createField } from "../kdb";
+import { Brand, Category, Field, FieldType, Item, categoryList } from "../kdb-types";
 
 export interface ItemFormType {
     name: string,
@@ -98,6 +98,22 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                         placeholder="https://www.dildostore.com/products/123"
                         size="md"
                         type="url"
+                        rightSection={
+                            <Tooltip label="Preview URL in new tab">
+                                <ActionIcon
+                                    variant="subtle"
+                                    h="100%"
+                                    color={generalInfoColor}
+                                    size="md" flex="1"
+                                    disabled={(itemForm.values.url && itemForm.values.url.length == 0) as boolean}
+                                    component="a"
+                                    href={itemForm.values.url}
+                                    target="blank"
+                                    rel="noreferrer noopener">
+                                    <IconBrowser />
+                                </ActionIcon>
+                            </Tooltip>
+                        }
                         {...itemForm.getInputProps('url')}
                     />
                     {/* Item Image */}
@@ -106,6 +122,22 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                         placeholder="https://www.dildostore.com/products/123/image.jpg"
                         size="md"
                         type="url"
+                        rightSection={
+                            <Tooltip label="Preview image in new tab">
+                                <ActionIcon
+                                    variant="subtle"
+                                    h="100%"
+                                    color={generalInfoColor}
+                                    size="md" flex="1"
+                                    disabled={(itemForm.values.image && itemForm.values.image.length == 0) as boolean}
+                                    component="a"
+                                    href={itemForm.values.image}
+                                    target="blank"
+                                    rel="noreferrer noopener">
+                                    <IconPhoto />
+                                </ActionIcon>
+                            </Tooltip>
+                        }
                         {...itemForm.getInputProps('image')}
                     />
                     {/* Price */}
