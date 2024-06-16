@@ -6,15 +6,14 @@ import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconP
 import _, { max, mean, meanBy, min, sumBy, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { Brand, Item, categoryList } from "./kdb-types";
+import { Brand, Item, TableType, categoryList } from "./kdb-types";
 
 import { DatePickerInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { useDebouncedState, useDisclosure, useSessionStorage } from "@mantine/hooks";
 import { deleteItems, fetchAll } from "./kdb";
 import { CollapseContext, PageContext } from "./layout";
-
-type TableType = "items" | "brands" | "fields"
+import { ConfirmDeleteModal } from "./components/ConfirmDeleteModal";
 
 export default function Home() {
   const colorScheme = useComputedColorScheme()
@@ -732,21 +731,5 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
   }
 
   return pass
-}
-
-function ConfirmDeleteModal({ type, count, deleteHandler, opened, onClose }: { type: TableType, count: number, deleteHandler: any, opened: boolean, onClose: any }) {
-
-  return (
-    <Modal opened={opened} onClose={onClose} title={<Title order={2} fz="h3" tt="capitalize">{`Delete ${type}`}</Title>} >
-      <Stack>
-        <Text>
-          Please confirm that you would like to delete <strong>{count} {type}</strong>.
-          This action <strong>cannot</strong> be undone
-        </Text>
-        <Button color="red" leftSection={<IconTrash />} onClick={deleteHandler}>Delete</Button>
-      </Stack>
-
-    </Modal>
-  )
 }
 

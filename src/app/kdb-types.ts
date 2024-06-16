@@ -8,6 +8,8 @@ export const categoryList: {label: string, value: Category}[] = [
     {label: "Gadget", value: "gadget"}
 ]
 
+export type TableType = "items" | "brands" | "fields"
+
 export interface Item {
     // General
     _id?: string;

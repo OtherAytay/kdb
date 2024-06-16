@@ -1,10 +1,11 @@
 'use client'
-import { fetchAll } from "@/app/kdb"
+import { ConfirmDeleteModal } from "@/app/components/ConfirmDeleteModal"
+import { deleteItems, duplicateItem, fetchAll } from "@/app/kdb"
 import { Brand, Field, Item } from "@/app/kdb-types"
 import { categoryDisplayName, displayDate } from "@/app/utilities"
 import { Container, Card, AppShell, Group, Button, Image, Title, Text, Anchor, SimpleGrid, Stack, Rating, Center, useComputedColorScheme, Table } from "@mantine/core"
-import { useSessionStorage } from "@mantine/hooks"
-import { IconPencil, IconTrash } from "@tabler/icons-react"
+import { useDisclosure, useSessionStorage } from "@mantine/hooks"
+import { IconCopy, IconPencil, IconTrash } from "@tabler/icons-react"
 import { count } from "console"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo } from "react"
@@ -29,6 +30,28 @@ export default function Home({ params }: { params: { id: string } }) {
     const item = useMemo(() => items?.filter((i) => i._id == params.id)[0], [items, params])
     const brand = useMemo(() => brands?.filter((b) => b._id == item.brand_id)[0], [item])
 
+    const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
+    const [deleteLoading, deleteLoadingHandlers] = useDisclosure(false)
+    
+    function deleteHandler() {
+        deleteLoadingHandlers.open()
+        deleteItems([item]).then(() => {
+            confirmDeleteHandlers.close()
+            deleteLoadingHandlers.close()
+            push('/')
+        })
+    }
+    
+    const [duplicateLoading, duplicateLoadingHandlers] = useDisclosure(false)
+
+    function duplicateHandler() {
+        duplicateLoadingHandlers.open()
+        duplicateItem(item).then((inserted: Realm.Services.MongoDB.InsertOneResult<any>) => {
+            duplicateLoadingHandlers.close()
+            push(`/item/${inserted.insertedId}`)
+        })
+    }
+
     if (!item) { return }
     return (
         <AppShell.Main mt="md">
@@ -36,7 +59,8 @@ export default function Home({ params }: { params: { id: string } }) {
                 <Card withBorder p="xs" mb="md">
                     <Group justify="end">
                         <Button color="blue" leftSection={<IconPencil />} component="a" href={`/item/edit/${params.id}`}>Edit</Button>
-                        <Button variant="outline" color="red" leftSection={<IconTrash />}>Delete</Button>
+                        <Button color="blue" leftSection={<IconCopy />} onClick={duplicateHandler}>Duplicate</Button>
+                        <Button variant="outline" color="red" leftSection={<IconTrash />} loading={deleteLoading} onClick={confirmDeleteHandlers.open}>Delete</Button>
                     </Group>
                 </Card>
                 <Group grow align="center" justify="center" mb="md">
@@ -49,6 +73,7 @@ export default function Home({ params }: { params: { id: string } }) {
                     <DimensionCard item={item} />
                 </SimpleGrid>
             </Container>
+            <ConfirmDeleteModal type={"items"} count={1} deleteHandler={deleteHandler} opened={confirmDelete} onClose={confirmDeleteHandlers.close} />
         </AppShell.Main>
 
     )

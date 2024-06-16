@@ -51,9 +51,6 @@ export async function editItem(id: string, item: Item) {
     if (db && app.currentUser) {
         const items = db.collection('items')
 
-        console.log(id)
-        console.log(item)
-
         const replaced = await items.findOneAndReplace({ _id: {$oid: id} }, item)
 
         if (replaced) {
@@ -63,6 +60,25 @@ export async function editItem(id: string, item: Item) {
             sessionStorage["items"] = JSON.stringify(store)
         }
         return replaced
+    }
+    return Promise.reject()
+}
+
+export async function duplicateItem(item: Item) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const items = db.collection('items')
+        const {_id, ...rest} = item
+
+        const inserted = await items.insertOne(rest)
+
+        if (inserted) {
+            let store = JSON.parse(sessionStorage["items"])
+            store.push({_id: inserted.insertedId, ...rest})
+            sessionStorage["items"] = JSON.stringify(store)
+        }
+        return inserted
     }
     return Promise.reject()
 }
