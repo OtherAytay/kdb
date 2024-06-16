@@ -3,7 +3,7 @@ import { categoryDisplayName, displayCurrency, displayDate, median, medianBy } f
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, HoverCard, Menu, Modal, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
-import _, { max, mean, meanBy, min, sumBy, uniq } from 'lodash';
+import _, { debounce, max, mean, meanBy, min, sumBy, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { Brand, Item, TableType, categoryList } from "./kdb-types";
@@ -53,7 +53,10 @@ export default function Home() {
     }
   }
 
+
+
   const [filters, setFilters] = useDebouncedState<FilterSet>({} as FilterSet, 500)
+
   const filteredItems = useMemo(() => (
     items?.filter((item: Item) => {
       let brand = brands?.filter((b: Brand) => b._id == item.brand_id)[0]
@@ -186,7 +189,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
             )
           } else {
             return (
-              <Rating readOnly rating={rating || 0}/>
+              <Rating readOnly value={rating || 0} />
             )
           }
         }, footer:
@@ -254,7 +257,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
 function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: any, hide: any }) {
   const allFilterGroups = ["general", "purchase", "specifications"]
   const [openFilterGroups, setOpenFilterGroups] = useState<string[]>(allFilterGroups)
-  const [continuousFilter, continuousFilterHandlers] = useDisclosure(false)
+  const [continuousFilter, setContinuousFilter] = useSessionStorage({key: "continuous_filter", defaultValue: false})
 
   // Filter data preprocessing (for ranges and options)
 
@@ -315,31 +318,40 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
   })
 
   useEffect(() => {
+    let storedFilters = sessionStorage["filters"] ? JSON.parse(sessionStorage["filters"]) : {}
     if (maxPrice && rangePurchaseDate) {
       filterForm.setInitialValues({
-        name: "",
-        category: categoryList.map((c) => c.value),
-        brand: "",
-        description: "",
-        rating: [1, 5],
-        rating_note: "",
-        price: [0, maxPrice as number],
-        purchase_date: rangePurchaseDate as Date[],
-        wishlist: ["purchased", "wishlisted"],
-        user_size: "",
-        user_color: "",
-        manufacturer_size: "",
-        manufacturer_color: "",
+        name: storedFilters.name || "",
+        category: storedFilters.category || categoryList.map((c) => c.value),
+        brand: storedFilters.brand || "",
+        description: storedFilters.description || "",
+        rating: storedFilters.rating || [1, 5],
+        rating_note: storedFilters.rating_note || "",
+        price: storedFilters.price || [0, maxPrice as number],
+        purchase_date: [new Date(storedFilters.purchase_date[0]), new Date(storedFilters.purchase_date[1])] || rangePurchaseDate as Date[],
+        wishlist: storedFilters.wishlist || ["purchased", "wishlisted"],
+        user_size: storedFilters.user_size || "",
+        user_color: storedFilters.user_color || "",
+        manufacturer_size: storedFilters.manufacturer_size || "",
+        manufacturer_color: storedFilters.manufacturer_color || "",
       })
       filterForm.reset()
+      setFilters(filterForm.getTransformedValues())
     }
   }, [items])
 
   useEffect(() => {
     if (continuousFilter) {
-      setFilters(filterForm.getTransformedValues())
+      applyFilters()
     }
   }, [continuousFilter, filterForm.values]) // don't include filterForm
+
+
+  const storeFilters = debounce(() => sessionStorage["filters"] = JSON.stringify(filterForm.values), 500)
+  function applyFilters() {
+    storeFilters()
+    setFilters(filterForm.getTransformedValues())
+  }
 
   // Workaround for hydration errors associated with filter initialization
   const [hydrated, setHydrated] = useState(false)
@@ -514,13 +526,13 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
               <ActionIcon size="lg" title="Expand filter groups" onClick={() => setOpenFilterGroups(allFilterGroups)}><IconTablePlus /></ActionIcon>
             </Tooltip>
           </ActionIcon.Group>
-          <Button disabled={continuousFilter} leftSection={<IconFilter />} onClick={() => setFilters(filterForm.getTransformedValues())}>Apply</Button>
+          <Button disabled={continuousFilter} leftSection={<IconFilter />} onClick={applyFilters}>Apply</Button>
           <Tooltip label={continuousFilter ? "Updating filters automatically" : "Updating filters on demand"}>
             <ActionIcon
               size="lg"
               color={continuousFilter ? "green" : "red"}
               variant={continuousFilter ? "filled" : "outline"}
-              onClick={continuousFilterHandlers.toggle}>
+              onClick={() => setContinuousFilter(!continuousFilter)}>
               {continuousFilter ? <IconRefresh /> : <IconRefreshOff />}
             </ActionIcon>
           </Tooltip>
@@ -727,7 +739,7 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
     } else if ("options" in filter) {
       pass = pass && filter.options.includes(item_val as string | number)
     }
-    console.log(`${attribute}: ${pass} - value: ${item_val}`)
+    //console.log(`${attribute}: ${pass} - value: ${item_val}`)
   }
 
   return pass
