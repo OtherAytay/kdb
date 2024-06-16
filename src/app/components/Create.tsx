@@ -1,4 +1,4 @@
-import { useComputedColorScheme, Card, Title, Center, SegmentedControl, SimpleGrid, Text, TextInput, Select, ActionIcon, NumberInput, Group, Tooltip, Switch, Stack, Textarea, Rating, Autocomplete, ScrollArea, Button, Checkbox, Modal } from "@mantine/core";
+import { useComputedColorScheme, Card, Title, Center, SegmentedControl, SimpleGrid, Text, TextInput, Select, ActionIcon, NumberInput, Group, Tooltip, Switch, Stack, Textarea, Rating, Autocomplete, ScrollArea, Button, Checkbox, Modal, TagsInput } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { UseFormReturnType, useForm } from "@mantine/form";
 import { useSessionStorage } from "@mantine/hooks";
@@ -42,7 +42,7 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands" })
     const generalInfoColor = fieldColorOptions["general"]
 
-    const [items, setItems] = useSessionStorage<Item[]>({key: "items"})
+    const [items, setItems] = useSessionStorage<Item[]>({ key: "items" })
     const manufacturerColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_color).filter((i) => i)) as string[], [items])
     const userColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_color).filter((i) => i)) as string[], [items])
     const manufacturerSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_size).filter((i) => i)) as string[], [items])
@@ -273,9 +273,9 @@ export function FeaturesCard({ itemForm, selectedCategory, openFieldModal }: { i
                     <Checkbox.Group {...itemForm.getInputProps(`features`)}>
                         <Stack gap="xs">
                             {features?.map((feature: Field, idx: number) =>
-                                <Checkbox.Card p="xs" value={feature.name} key={idx} bg={colorScheme == "dark" ? "dark.6" : "white"} style={{borderColor: itemForm.values.features.includes(feature.name) ? featureColorHex : ""}}>
+                                <Checkbox.Card p="xs" value={feature.name} key={idx} bg={colorScheme == "dark" ? "dark.6" : "white"} style={{ borderColor: itemForm.values.features.includes(feature.name) ? featureColorHex : "" }}>
                                     <Group wrap="nowrap">
-                                        <Checkbox.Indicator size="md"/>
+                                        <Checkbox.Indicator size="md" />
                                         <Stack gap={0}>
                                             <Text tt="capitalize">{feature.name.replaceAll("_", " ")}</Text>
                                             <Text c="dimmed">{feature.description}</Text>
@@ -468,6 +468,7 @@ export function CreateFieldModal({ fieldType, setFields, selectedCategory, opene
             const field: Field = { ...values, type: fieldType, owner_id: app.currentUser.id }
             createField(field).then(() => {
                 setFields(JSON.parse(sessionStorage["fields"]));
+                fieldForm.reset()
                 onClose()
             })
         }
@@ -491,7 +492,7 @@ export function CreateFieldModal({ fieldType, setFields, selectedCategory, opene
                         <SegmentedControl
                             color={fieldColor}
                             data={categoryList}
-                            size="sm"
+                            size="xs"
                             tt="capitalize"
                             {...fieldForm.getInputProps('category')}
                         />
@@ -508,6 +509,7 @@ export function CreateFieldModal({ fieldType, setFields, selectedCategory, opene
                         label="Placeholder"
                         placeholder="This is a placeholder"
                         description="Explanatory text that will show inside the textbox"
+                        display={fieldType != "property" ? "none" : "block"}
                         {...fieldForm.getInputProps('placeholder')}
                     />
                     <Button color={fieldColor} tt="capitalize" type="submit">Create {fieldType}</Button>

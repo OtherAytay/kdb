@@ -1,10 +1,11 @@
-export type Category = "dildo" | "anal" | "bdsm" | "clothing" | "cosmetic" // | "machine"
+export type Category = "dildo" | "anal" | "bdsm" | "clothing" | "cosmetic" | "gadget"
 export const categoryList: {label: string, value: Category}[] = [
     {label: "Dildo", value: "dildo"}, 
     {label: "Anal Toy", value: "anal"}, 
     {label: "BDSM Gear", value: "bdsm"}, 
     {label: "Clothing", value: "clothing"}, 
-    {label: "Cosmetic", value: "cosmetic"}
+    {label: "Cosmetic", value: "cosmetic"},
+    {label: "Gadget", value: "gadget"}
 ]
 
 export interface Item {

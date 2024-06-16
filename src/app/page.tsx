@@ -1,7 +1,7 @@
 'use client'
 import { categoryDisplayName, displayCurrency, displayDate } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { Accordion, AccordionItem, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Divider, Group, HoverCard, Menu, Modal, NumberInput, RangeSlider, RangeSliderProps, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { Accordion, AccordionItem, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Divider, Group, HoverCard, Menu, Modal, MultiSelect, NumberInput, RangeSlider, RangeSliderProps, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconStarFilled, IconStarOff, IconTableDown, IconTableImport, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
 import _, { max, min, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
@@ -192,7 +192,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
           }
         }
       },
-      { accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ price }) => price ? <Text>{displayCurrency(price)}</Text> : null },
+      { accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ price }) => price ? <Text>{displayCurrency(price)}</Text> : null, footer: <Text>{displayCurrency(items.reduce((acc, i: Item) => i.price ? acc + i.price : acc, 0))}</Text> },
       { accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ purchase_date, wishlist }) => purchase_date ? <Text>{displayDate(purchase_date)}</Text> : wishlist ? <Center><Badge size="lg" color="yellow.5" radius="sm"><IconShoppingCartStar size={16} /> Wishlisted</Badge></Center> : null },
       { accessor: 'user_size', resizable: true, draggable: true, toggleable: true },
       { accessor: 'user_color', resizable: true, draggable: true, toggleable: true },
@@ -213,7 +213,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
       mih={150}
       height="77vh"
       fz={"md"}
-      scrollAreaProps={{offsetScrollbars: true}}
+      // scrollAreaProps={{ offsetScrollbars: true }}
 
       // selection
       selectedRecords={selected}
