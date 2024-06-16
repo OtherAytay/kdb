@@ -75,8 +75,8 @@ export default function Home() {
             }
             features.forEach((feature: string) => item[`feature_${feature}`] = true)
              
-            createItem(item).then(() => {
-                push("/")
+            createItem(item).then((inserted: Realm.Services.MongoDB.InsertOneResult<any>) => {
+                push(`/item/${inserted.insertedId}`)
             })
         }
     }
