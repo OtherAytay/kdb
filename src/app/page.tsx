@@ -335,30 +335,28 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
         manufacturer_color: "",
       })
       if (!sessionStorage["filters"]) { filterForm.reset() }
+
+      let storedFilters = sessionStorage["filters"] ? JSON.parse(sessionStorage["filters"]) : {}
+      let storedPurchaseDate = storedFilters && storedFilters.purchase_date ? [new Date(storedFilters.purchase_date[0]), new Date(storedFilters.purchase_date[1])] : null
+
+      filterForm.setValues({
+        name: storedFilters.name || "",
+        category: storedFilters.category || categoryList.map((c) => c.value),
+        brand: storedFilters.brand || "",
+        description: storedFilters.description || "",
+        rating: storedFilters.rating || [1, 5],
+        rating_note: storedFilters.rating_note || "",
+        price: storedFilters.price || [0, maxPrice as number],
+        purchase_date: storedPurchaseDate || rangePurchaseDate as Date[],
+        wishlist: storedFilters.wishlist || ["purchased", "wishlisted"],
+        user_size: storedFilters.user_size || "",
+        user_color: storedFilters.user_color || "",
+        manufacturer_size: storedFilters.manufacturer_size || "",
+        manufacturer_color: storedFilters.manufacturer_color || "",
+      })
+      setFilters(filterForm.getTransformedValues())
     }
   }, [items])
-
-  useEffect(() => {
-    let storedFilters = sessionStorage["filters"] ? JSON.parse(sessionStorage["filters"]) : {}
-    let storedPurchaseDate = storedFilters && storedFilters.purchase_date ? [new Date(storedFilters.purchase_date[0]), new Date(storedFilters.purchase_date[1])] : null
-
-    filterForm.setValues({
-      name: storedFilters.name || "",
-      category: storedFilters.category || categoryList.map((c) => c.value),
-      brand: storedFilters.brand || "",
-      description: storedFilters.description || "",
-      rating: storedFilters.rating || [1, 5],
-      rating_note: storedFilters.rating_note || "",
-      price: storedFilters.price || [0, maxPrice as number],
-      purchase_date: storedPurchaseDate || rangePurchaseDate as Date[],
-      wishlist: storedFilters.wishlist || ["purchased", "wishlisted"],
-      user_size: storedFilters.user_size || "",
-      user_color: storedFilters.user_color || "",
-      manufacturer_size: storedFilters.manufacturer_size || "",
-      manufacturer_color: storedFilters.manufacturer_color || "",
-    })
-    setFilters(filterForm.getTransformedValues())
-  }, [])
 
   useEffect(() => {
     if (continuousFilter) {
