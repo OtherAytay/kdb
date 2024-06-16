@@ -420,6 +420,7 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 
                 {/* Rating */}
                 <RangeFilterInput
+                  variant="filled"
                   min={1}
                   max={5}
                   label="Rating"
@@ -564,9 +565,9 @@ function FilterPanel({ items, setFilters, hide }: { items: Item[], setFilters: a
 }
 
 interface RangeFilterInputProps {
-  variant: InputVariant;
   min: number;
   max: number;
+  variant?: InputVariant;
   step?: number;
   minRange?: number;
   marks?: { value: number, label?: React.ReactNode }[]
@@ -586,7 +587,7 @@ interface RangeFilterInputProps {
   error?: string;
 }
 
-function RangeFilterInput({ variant, min, max, step, minRange, marks, autoMark, label, labelProps, description, prefix, decimalScale, value, defaultValue, onChange, onFocus, onBlur, error }: RangeFilterInputProps) {
+function RangeFilterInput({ min, max, variant, step, minRange, marks, autoMark, label, labelProps, description, prefix, decimalScale, value, defaultValue, onChange, onFocus, onBlur, error }: RangeFilterInputProps) {
 
   let autoMarks = marks
   if (autoMark) {
