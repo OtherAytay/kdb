@@ -20,7 +20,7 @@ export default function Home() {
         }
     })
 
-    const [category, setCategory] = useState<Category>("dildo")
+    const [category, setCategory] = useState<Category | "select">("select")
 
     useEffect(() => {
         fetchAll()
@@ -67,7 +67,7 @@ export default function Home() {
     function submit(values: ItemFormType) {
         if (app.currentUser) {
             const {features, wishlist, purchase_date, ...rest} = values
-            const item: Item = {...rest, category: category, owner_id: app.currentUser.id }
+            const item: Item = {...rest, category: category as Category, owner_id: app.currentUser.id }
             if (wishlist) { 
                 item.wishlist = true
             } else {
@@ -103,11 +103,11 @@ export default function Home() {
                         <FeaturesCard itemForm={itemForm} selectedCategory={category} openFieldModal={openFieldModal} />
                         <DimensionsCard itemForm={itemForm} selectedCategory={category} openFieldModal={openFieldModal} />
                     </SimpleGrid>
-                    <Button mt="md" fullWidth type="submit">Create Item</Button>
+                    <Button mt="md" fullWidth type="submit" disabled={category == "select"}>Create Item</Button>
                 </form>
             </Container>
             <CreateBrandModal opened={brandModalOpened} onClose={brandModalHandlers.close} />
-            <CreateFieldModal fieldType={fieldType} setFields={setFields} selectedCategory={category} opened={fieldModalOpened} onClose={fieldModalHandlers.close} />
+            <CreateFieldModal fieldType={fieldType} setFields={setFields} selectedCategory={category as Category} opened={fieldModalOpened} onClose={fieldModalHandlers.close} />
         </AppShell.Main>
     )
 }
