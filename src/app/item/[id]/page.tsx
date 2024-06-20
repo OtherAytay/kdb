@@ -99,7 +99,7 @@ function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
 
         purchase = (
             <Card.Section withBorder inheritPadding p="xs">
-                <Text ta="center">Purchased {purchaseDate} {price}</Text>
+                <Text ta="center">{item.wishlist ? <Text span c="yellow">Wishlisted</Text> : "Purchased"} {purchaseDate} {price}</Text>
             </Card.Section>
         )
     }
