@@ -10,6 +10,13 @@ export const categoryList: {label: string, value: Category}[] = [
 
 export type TableType = "items" | "brands" | "fields"
 
+export const fieldColorOptions = {
+    "general": "blue",
+    "property": "green",
+    "feature": "violet",
+    "dimension": "orange"
+}
+
 export interface Item {
     // General
     _id?: string;

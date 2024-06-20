@@ -7,7 +7,7 @@ import { IconBrowser, IconCurrencyDollar, IconPhoto, IconPlus, IconShoppingCartO
 import { uniq } from "lodash";
 import { useEffect, useMemo } from "react";
 import { createBrand, createField } from "../kdb";
-import { Brand, Category, Field, FieldType, Item, categoryList } from "../kdb-types";
+import { Brand, Category, Field, FieldType, Item, categoryList, fieldColorOptions } from "../kdb-types";
 
 export interface ItemFormType {
     name: string,
@@ -30,13 +30,6 @@ export interface ItemFormType {
 }
 
 type SelectOrCategory = "select" | Category
-
-const fieldColorOptions = {
-    "general": "blue",
-    "property": "green",
-    "feature": "violet",
-    "dimension": "orange"
-}
 
 export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModal }: { itemForm: UseFormReturnType<ItemFormType>, category: SelectOrCategory, setCategory: any, openBrandModal: any }) {
     const colorScheme = useComputedColorScheme()
