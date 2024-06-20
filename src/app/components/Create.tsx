@@ -8,6 +8,7 @@ import { uniq } from "lodash";
 import { useEffect, useMemo } from "react";
 import { createBrand, createField } from "../kdb";
 import { Brand, Category, Field, FieldType, Item, categoryList, fieldColorOptions } from "../kdb-types";
+import { ClearableRating } from "./ClearableRating";
 
 export interface ItemFormType {
     name: string,
@@ -181,7 +182,7 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                             <Textarea
                                 placeholder="Describe the item"
                                 autosize
-                                minRows={5}
+                                minRows={6}
                                 {...itemForm.getInputProps('description')}
                             />
                         </Stack>
@@ -190,8 +191,8 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                             <Text ta="center">Rating</Text>
                             <Stack gap={0} h="100%" justify="end">
                                 <Center>
-                                    <Rating
-                                        pb="xs"
+                                    <ClearableRating
+                                        my="xs"
                                         size="lg"
                                         {...itemForm.getInputProps('rating')}
                                     />
