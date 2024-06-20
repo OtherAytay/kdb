@@ -1,7 +1,7 @@
 'use client'
 import { categoryDisplayName, displayCurrency, displayDate, median, medianBy } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, HoverCard, InputVariant, Menu, Modal, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, Popover, InputVariant, Menu, Modal, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
 import _, { debounce, max, mean, meanBy, min, sumBy, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
@@ -124,7 +124,7 @@ export default function Home() {
 
 function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
   { items: Item[], brands: Brand[], selected: Item[], setSelected: any, sort: any, setSort: any }) {
-
+  const colorScheme = useComputedColorScheme()
   const sortedItems = useMemo(() => sort.direction == "asc" ? _.sortBy(items, sort.columnAccessor) : _.sortBy(items, sort.columnAccessor).toReversed(), [items, sort])
 
   const [bodyRef] = useAutoAnimate<HTMLTableSectionElement>();
@@ -154,16 +154,16 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
         accessor: 'description', resizable: true, draggable: true, toggleable: true, render: ({ description }) => {
           if (description) {
             return (
-              <HoverCard width="15rem" >
-                <HoverCard.Target>
-                  <Center>
-                    <ThemeIcon size="lg" color="green" radius="sm"><IconTextCaption /></ThemeIcon>
-                  </Center>
-                </HoverCard.Target>
-                <HoverCard.Dropdown>
-                  <Text>{description}</Text>
-                </HoverCard.Dropdown>
-              </HoverCard>
+              <Tooltip
+                label={<Text c={colorScheme == "dark" ? "white" : "black"}>{description}</Text>}
+                multiline
+                maw="15rem"
+                events={{ hover: true, focus: false, touch: true }}
+                color={colorScheme == "dark" ? "dark" : "white"}>
+                <Center>
+                  <ThemeIcon size="lg" color="green" radius="sm"><IconTextCaption /></ThemeIcon>
+                </Center>
+              </Tooltip>
             )
           } else {
             return (
@@ -178,14 +178,14 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
         accessor: 'rating', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ rating, rating_note }) => {
           if (rating_note) {
             return (
-              <HoverCard withinPortal width="15rem">
-                <HoverCard.Target>
-                  <Rating readOnly value={rating || 0} />
-                </HoverCard.Target>
-                <HoverCard.Dropdown>
-                  <Text>{rating_note}</Text>
-                </HoverCard.Dropdown>
-              </HoverCard>
+              <Tooltip
+                label={<Text c={colorScheme == "dark" ? "white" : "black"}>{rating_note}</Text>}
+                multiline
+                maw="15rem"
+                events={{ hover: true, focus: false, touch: true }}
+                color={colorScheme == "dark" ? "dark" : "white"}>
+                <Rating readOnly value={rating || 0} />
+              </Tooltip>
             )
           } else {
             return (
