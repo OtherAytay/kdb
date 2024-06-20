@@ -6,7 +6,7 @@ import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconP
 import _, { debounce, max, mean, meanBy, min, sumBy, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { Brand, Item, TableType, categoryList } from "./kdb-types";
+import { Brand, Field, Item, TableType, categoryList, fieldColorOptions } from "./kdb-types";
 
 import { DatePickerInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
@@ -28,15 +28,22 @@ export default function Home() {
 
   const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true })
   const [brands, setBrands] = useSessionStorage<Brand[]>({ key: 'brands', getInitialValueInEffect: true })
+  const [fields, setFields] = useSessionStorage<Field[]>({ key: 'fields', getInitialValueInEffect: true })
 
   useEffect(() => {
     fetchAll().then(() => {
       setItems(JSON.parse(sessionStorage["items"]))
       setBrands(JSON.parse(sessionStorage["brands"]))
+      setFields(JSON.parse(sessionStorage["fields"]))
     })
-  }, [setItems, setBrands])
+  }, [setItems, setBrands, setFields])
 
-  const [selected, setSelected] = useState([])
+  const [selected, setSelected] = useState<Item[] | Brand[] | Field[]>([])
+
+  useEffect(() => {
+    setSelected([])
+  }, [table])
+
   const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
   const [deleteLoading, deleteLoadingHandlers] = useDisclosure(false)
 
@@ -45,15 +52,15 @@ export default function Home() {
   function deleteSelected() {
     deleteLoadingHandlers.open()
     if (table == "items") {
-      deleteItems(selected).then(() => {
+      deleteItems(selected as Item[]).then(() => {
         setItems(JSON.parse(sessionStorage["items"]))
         confirmDeleteHandlers.close()
         deleteLoadingHandlers.close()
       })
+    } else if (table == "fields") {
+
     }
   }
-
-
 
   const [filters, setFilters] = useDebouncedState<FilterSet>({} as FilterSet, 500)
 
@@ -64,9 +71,19 @@ export default function Home() {
     })
   ), [items, brands, filters])
 
+  let dataView = null
+  let filterView = null
+  if (table == "items") {
+    dataView = <ItemTable items={filteredItems} brands={brands} selected={selected as Item[]} setSelected={setSelected} sort={sort} setSort={setSort} />
+    filterView = <ItemFilters items={items} brands={brands} setFilters={setFilters} hide={collapseContext?.toggle} />
+  } else if (table == "fields") {
+    dataView = <FieldTable fields={fields} selected={selected as Field[]} setSelected={setSelected} />
+    filterView = <FieldFilters fields={fields} setFilters={setFilters} hide={collapseContext?.toggle} />
+  }
+
   return (
     <>
-      <FilterPanel items={items} brands={brands} setFilters={setFilters} hide={collapseContext?.toggle} />
+      {filterView}
       <AppShell.Main mt="md">
         <Container size="xl">
           <Stack>
@@ -83,15 +100,13 @@ export default function Home() {
                     { label: <Center><IconLayoutGrid /></Center>, value: "card" },
                   ]}
                 />
-                <Select
+                <SegmentedControl
                   value={table}
                   onChange={(value) => setTable(value as TableType)}
-                  allowDeselect={false}
-                  maw={100}
                   data={[
                     { label: "Items", value: "items" },
                     { label: "Brands", value: "brands", disabled: true },
-                    { label: "Fields", value: "fields", disabled: true }
+                    { label: "Fields", value: "fields" }
                   ]}
                 />
                 <Menu>
@@ -113,7 +128,7 @@ export default function Home() {
                 </Menu>
               </Group>
             </Card>
-            {view == "list" ? <ItemTable items={filteredItems} brands={brands} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
+            {dataView}
           </Stack>
         </Container>
         <ConfirmDeleteModal type={table} count={selected.length} deleteHandler={deleteSelected} opened={confirmDelete} onClose={confirmDeleteHandlers.close} />
@@ -254,7 +269,55 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
   )
 }
 
-function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brands: Brand[], setFilters: any, hide: any }) {
+function FieldTable({ fields, selected, setSelected }: { fields: Field[], selected: Field[], setSelected: any }) {
+
+  const [bodyRef] = useAutoAnimate<HTMLTableSectionElement>();
+  const { effectiveColumns } = useDataTableColumns<Field>({
+    key: "fields",
+    columns: [
+      { accessor: 'name', resizable: true, draggable: true, render: ({ name }) => <Text tt="capitalize">{name}</Text> },
+      {
+        accessor: 'type', resizable: true, draggable: true,
+        render: ({ type }) => <Center><Badge color={fieldColorOptions[type]} autoContrast radius="sm" tt="capitalize">{type}</Badge></Center>
+      },
+      { accessor: 'category', resizable: true, draggable: true, render: ({ category }) => categoryDisplayName[category] },
+      { accessor: 'description', resizable: true, draggable: true },
+      { accessor: 'placeholder', resizable: true, draggable: true },
+    ]
+  })
+
+  return (
+    <DataTable
+      // styling
+      withTableBorder
+      withColumnBorders
+      striped
+      highlightOnHover
+      shadow="sm"
+      borderRadius="sm"
+      mih={150}
+      height="77vh"
+      fz={"md"}
+      // scrollAreaProps={{ offsetScrollbars: true }}
+
+      // selection
+      selectedRecords={selected}
+      onSelectedRecordsChange={setSelected}
+      selectionCheckboxProps={{ radius: "sm" }}
+      idAccessor="_id"
+
+      records={fields}
+      // sortStatus={sort}
+      // onSortStatusChange={setSort}
+
+      bodyRef={bodyRef}
+      columns={effectiveColumns}
+      storeColumnsKey="fields"
+    />
+  )
+}
+
+function ItemFilters({ items, brands, setFilters, hide }: { items: Item[], brands: Brand[], setFilters: any, hide: any }) {
   const allFilterGroups = ["general", "purchase", "specifications"]
   const [openFilterGroups, setOpenFilterGroups] = useState<string[]>(allFilterGroups)
   const [continuousFilter, setContinuousFilter] = useSessionStorage({ key: "continuous_filter", defaultValue: false })
@@ -384,7 +447,7 @@ function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brand
     <AppShell.Navbar p="sm">
       <AppShell.Section mb="sm">
         <Group align="end" grow preventGrowOverflow={false}>
-          <Title ta="center" order={2}>Filters</Title>
+          <Title ta="center" order={2}>Item Filters</Title>
           <CloseButton hiddenFrom="sm" size="lg" flex="0" onClick={hide} />
         </Group>
       </AppShell.Section>
@@ -581,6 +644,11 @@ function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brand
       </AppShell.Section>
     </AppShell.Navbar>
   )
+}
+
+function FieldFilters({ fields, setFilters, hide }: { fields: Field[], setFilters: any, hide: any }) {
+
+  return null
 }
 
 interface RangeFilterInputProps {
