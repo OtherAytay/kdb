@@ -7,13 +7,15 @@ const DBName = 'kink_db'
 /* --- Retrieval --- */
 
 export async function fetchAll() {
+    
     await fetchItems()
     await fetchBrands()
     await fetchFields()
 }
 
 export async function fetchItems() {
-    if ("items" in sessionStorage) { return Promise.reject() }
+    console.log(JSON.parse(sessionStorage["items"]))
+    if ("items" in sessionStorage && !JSON.parse(sessionStorage["items"])) { return Promise.reject() }
 
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
@@ -103,7 +105,7 @@ export async function deleteItems(deleteItems: Item[]) {
 }
 
 export async function fetchBrands() {
-    if ("brands" in sessionStorage) { return Promise.reject() }
+    if ("brands" in sessionStorage && !JSON.parse(sessionStorage["brands"])) { return Promise.reject() }
 
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
@@ -136,7 +138,7 @@ export async function createBrand(brand: Brand) {
 }
 
 export async function fetchFields() {
-    if ("fields" in sessionStorage) { return Promise.reject() }
+    if ("fields" in sessionStorage && !JSON.parse(sessionStorage["fields"])) { return Promise.reject() }
 
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 

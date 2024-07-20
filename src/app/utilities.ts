@@ -1,3 +1,5 @@
+import { Roulette } from "./roulette-types"
+
 export const categoryDisplayName = {
     "dildo": "Dildo",
     "anal": "Anal Toy",
@@ -58,4 +60,13 @@ export function median(array: any[]) {
 export function medianBy(array: any[], attribute: string) {
     if (!array) { return NaN }
     return median(array.map((e: any) => e[attribute]))
+}
+
+/* --- Roulette Utilities --- */
+export function getImage(roulette: Roulette) {
+    return `/${roulette.slug}/${roulette.image}`
+}
+
+export function deslugify(slug: string) {
+    return slug.replaceAll("_", " ")
 }

@@ -53,8 +53,6 @@ export default function Home() {
     }
   }
 
-
-
   const [filters, setFilters] = useDebouncedState<FilterSet>({} as FilterSet, 500)
 
   const filteredItems = useMemo(() => (
@@ -773,7 +771,7 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
     } else if ("options" in filter) {
       pass = pass && filter.options.includes(item_val as string | number)
     }
-    console.log(`${attribute}: ${pass} - value: ${item_val}`)
+    // console.log(`${attribute}: ${pass} - value: ${item_val}`)
   }
 
   return pass
