@@ -84,7 +84,7 @@ function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
 
     let itemName = <Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title>
     if (item.url) {
-        itemName = <Anchor href={item.url}><Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title></Anchor>
+        itemName = <Anchor href={item.url} target="_blank" rel="noopener noreferrer"><Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title></Anchor>
     }
 
     let brandDisplay = (<Title ta="center" order={2}><Text fz="h4">{categoryDisplayName[item.category]}</Text></Title>)
