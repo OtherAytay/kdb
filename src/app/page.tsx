@@ -139,7 +139,7 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
           </Group>
         ), footer: <Text>{items?.length} Items</Text>
       },
-      { accessor: 'category', resizable: true, draggable: true, toggleable: true, render: ({ category }) => categoryDisplayName[category] },
+      { accessor: 'category', sortable: true, resizable: true, draggable: true, toggleable: true, render: ({ category }) => categoryDisplayName[category] },
       {
         accessor: 'brand_id', title: 'Brand', resizable: true, draggable: true, toggleable: true, render: ({ brand_id }) => {
           let brand = brands?.filter((brand: Brand) => brand._id == brand_id)[0]
