@@ -63,7 +63,7 @@ export default function Home({ params }: { params: { id: string } }) {
                         <Button variant="outline" color="red" leftSection={<IconTrash />} loading={deleteLoading} onClick={confirmDeleteHandlers.open}>Delete</Button>
                     </Group>
                 </Card>
-                <Group grow align="center" justify="center" mb="md">
+                <Group grow preventGrowOverflow={false} align="center" justify="center" mb="md">
                     <Image w="auto" maw={333} mah={333} radius="md" src={item.image} />
                     <GeneralInfoCard item={item} brand={brand} />
                 </Group>
