@@ -2,7 +2,7 @@
 import { categoryDisplayName, deseralizeItems, displayCurrency, displayDate, median, medianBy } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, InputVariant, Menu, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Space, Stack, Switch, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
-import { IconCaretDownFilled, IconChartBarOff, IconChartBarPopular, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
+import { IconCaretDownFilled, IconChartBarOff, IconChartBarPopular, IconFilter, IconFilterOff, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
 import _, { debounce, max, mean, meanBy, min, sumBy, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import React, { useContext, useEffect, useMemo, useState } from "react";
@@ -67,14 +67,20 @@ export default function Home() {
   return (
     <>
       <FilterPanel items={items} brands={brands} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
-      <AnalyticsPanel items={filteredItems} hide={collapseContext?.toggleAnalytics} />
+      <AnalyticsPanel items={filteredItems} visible={collapseContext?.analyticsOpened} hide={collapseContext?.toggleAnalytics} />
       <AppShell.Main mt="md">
         <Container size="xl">
           <Stack>
             <Card p="sm" py="xs" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
               <Group grow preventGrowOverflow={false}>
                 <Group>
-                  <Burger opened={collapseContext?.filtersOpened} onClick={collapseContext?.toggleFilters} />
+                  <Switch 
+                    checked={collapseContext?.filtersOpened}
+                    onChange={collapseContext?.toggleFilters}
+                    size="lg" 
+                    radius="sm" 
+                    onLabel={<IconFilter />} 
+                    offLabel={<IconFilterOff />} />
                   <SegmentedControl
                     display="none"
                     value={view}
@@ -266,7 +272,9 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
   )
 }
 
-function AnalyticsPanel({ items, hide }: { items: Item[], hide: any }) {
+function AnalyticsPanel({ items, visible, hide }: { items: Item[], visible: boolean | undefined, hide: any }) {
+  if (!visible) { return }
+
   return (
     <AppShell.Aside p="sm">
       <AppShell.Section mb="sm">
@@ -299,8 +307,6 @@ function AnalyticsPanel({ items, hide }: { items: Item[], hide: any }) {
             </Accordion.Panel>
           </Accordion.Item>
         </Accordion>
-
-
       </AppShell.Section>
     </AppShell.Aside>
   )
