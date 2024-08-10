@@ -9,6 +9,7 @@ import { useEffect, useMemo } from "react";
 import { createBrand, createField } from "../kdb";
 import { Brand, Category, Field, FieldType, Item, categoryList, fieldColorOptions } from "../kdb-types";
 import { ClearableRating } from "./ClearableRating";
+import { deseralizeItems } from "../utilities";
 
 export interface ItemFormType {
     name: string,
@@ -38,7 +39,7 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands" })
     const generalInfoColor = fieldColorOptions["general"]
 
-    const [items, setItems] = useSessionStorage<Item[]>({ key: "items" })
+    const [items, setItems] = useSessionStorage<Item[]>({ key: "items", deserialize: deseralizeItems  })
     const manufacturerColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_color).filter((i) => i)) as string[], [items])
     const userColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_color).filter((i) => i)) as string[], [items])
     const manufacturerSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_size).filter((i) => i)) as string[], [items])

@@ -32,7 +32,7 @@ export default function Home() {
 
   useEffect(() => {
     fetchAll().then(() => {
-      setItems(JSON.parse(sessionStorage["items"]))
+      setItems(deseralizeItems(sessionStorage["items"]))
       setBrands(JSON.parse(sessionStorage["brands"]))
     })
   }, [setItems, setBrands])
