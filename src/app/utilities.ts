@@ -1,3 +1,5 @@
+import { Item } from "./kdb-types"
+
 export const categoryDisplayName = {
     "dildo": "Dildo",
     "anal": "Anal Toy",
@@ -7,9 +9,21 @@ export const categoryDisplayName = {
     "gadget": "Gadget"
 }
 
+export function deseralizeItems(localStorageValue: any) {
+    let allItems: Item[] = JSON.parse(localStorageValue)
+    allItems = allItems.map((item) => {
+        let { purchase_date, ...rest } = item
+        return {
+            ...rest,
+            purchase_date: purchase_date ? new Date(purchase_date) : purchase_date
+        }
+    })
+    return allItems
+}
+
 export function displayDate(date: Date) {
-    let dateString = date.toString()
-    return `${dateString.slice(5,7)}/${dateString.slice(8,10)}/${dateString.slice(0,4)}`
+    let dateString = date.toDateString()
+    return dateString.slice(4)
 }
 
 export function toDBName(displayName: string) {

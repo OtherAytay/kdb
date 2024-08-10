@@ -20,7 +20,14 @@ export async function fetchItems() {
     if (db) {
         const items = db.collection('items')
 
-        const allItems: Item[] = await items.find()
+        let allItems: Item[] = await items.find()
+        allItems = allItems.map((item) => { 
+            let {purchase_date, ...rest} = item
+            return {
+                ...rest,
+                purchase_date: purchase_date ? new Date(purchase_date) : purchase_date
+            }
+        })
 
         sessionStorage["items"] = JSON.stringify(allItems)
         return allItems

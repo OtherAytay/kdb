@@ -1,8 +1,8 @@
 'use client'
-import { categoryDisplayName, displayCurrency, displayDate, median, medianBy } from "@/app/utilities";
+import { categoryDisplayName, deseralizeItems, displayCurrency, displayDate, median, medianBy } from "@/app/utilities";
 import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, Popover, InputVariant, Menu, Modal, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Stack, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
-import { IconCaretDownFilled, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
+import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, InputVariant, Menu, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Space, Stack, Switch, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { IconCaretDownFilled, IconChartBarOff, IconChartBarPopular, IconFilter, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
 import _, { debounce, max, mean, meanBy, min, sumBy, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import React, { useContext, useEffect, useMemo, useState } from "react";
@@ -11,9 +11,10 @@ import { Brand, Item, TableType, categoryList } from "./kdb-types";
 import { DatePickerInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { useDebouncedState, useDisclosure, useSessionStorage } from "@mantine/hooks";
+import { ConfirmDeleteModal } from "./components/ConfirmDeleteModal";
+import { CategoryCountDistribution, CategorySpendingDistribution, CumulativeCount, CumulativeSpending, MonthlyCount, MonthlySpending } from "./components/analytics";
 import { deleteItems, fetchAll } from "./kdb";
 import { CollapseContext, PageContext } from "./layout";
-import { ConfirmDeleteModal } from "./components/ConfirmDeleteModal";
 
 export default function Home() {
   const colorScheme = useComputedColorScheme()
@@ -26,7 +27,7 @@ export default function Home() {
     direction: 'asc',
   })
 
-  const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true })
+  const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deseralizeItems })
   const [brands, setBrands] = useSessionStorage<Brand[]>({ key: 'brands', getInitialValueInEffect: true })
 
   useEffect(() => {
@@ -53,8 +54,7 @@ export default function Home() {
     }
   }
 
-
-
+  // Filter management
   const [filters, setFilters] = useDebouncedState<FilterSet>({} as FilterSet, 500)
 
   const filteredItems = useMemo(() => (
@@ -66,51 +66,63 @@ export default function Home() {
 
   return (
     <>
-      <FilterPanel items={items} brands={brands} setFilters={setFilters} hide={collapseContext?.toggle} />
+      <FilterPanel items={items} brands={brands} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
+      <AnalyticsPanel items={filteredItems} hide={collapseContext?.toggleAnalytics} />
       <AppShell.Main mt="md">
         <Container size="xl">
           <Stack>
             <Card p="sm" py="xs" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
-              <Group>
-                <Burger opened={collapseContext?.opened} onClick={collapseContext?.toggle} />
-                <SegmentedControl
-                  display="none"
-                  value={view}
-                  onChange={setView}
-                  color="violet"
-                  data={[
-                    { label: <Center><IconListDetails /></Center>, value: "list" },
-                    { label: <Center><IconLayoutGrid /></Center>, value: "card" },
-                  ]}
-                />
-                <Select
-                  value={table}
-                  onChange={(value) => setTable(value as TableType)}
-                  allowDeselect={false}
-                  maw={100}
-                  data={[
-                    { label: "Items", value: "items" },
-                    { label: "Brands", value: "brands", disabled: true },
-                    { label: "Fields", value: "fields", disabled: true }
-                  ]}
-                />
-                <Menu>
-                  <Menu.Target>
-                    <Button loading={deleteLoading} disabled={selected.length == 0}>Actions <IconCaretDownFilled /></Button>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={confirmDeleteHandlers.open}>Delete</Menu.Item>
+              <Group grow preventGrowOverflow={false}>
+                <Group>
+                  <Burger opened={collapseContext?.filtersOpened} onClick={collapseContext?.toggleFilters} />
+                  <SegmentedControl
+                    display="none"
+                    value={view}
+                    onChange={setView}
+                    color="violet"
+                    data={[
+                      { label: <Center><IconListDetails /></Center>, value: "list" },
+                      { label: <Center><IconLayoutGrid /></Center>, value: "card" },
+                    ]}
+                  />
+                  <Select
+                    value={table}
+                    onChange={(value) => setTable(value as TableType)}
+                    allowDeselect={false}
+                    maw={100}
+                    data={[
+                      { label: "Items", value: "items" },
+                      { label: "Brands", value: "brands", disabled: true },
+                      { label: "Fields", value: "fields", disabled: true }
+                    ]}
+                  />
+                  <Menu>
+                    <Menu.Target>
+                      <Button loading={deleteLoading} disabled={selected.length == 0}>Actions <IconCaretDownFilled /></Button>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={confirmDeleteHandlers.open}>Delete</Menu.Item>
 
-                    <Menu.Divider />
-                    <Menu.Label>Labels</Menu.Label>
-                    <Menu.Item color="yellow" disabled leftSection={<IconTag />}>Add Label</Menu.Item>
-                    <Menu.Item color="yellow" disabled leftSection={<IconTagOff />}>Remove Label</Menu.Item>
+                      <Menu.Divider />
+                      <Menu.Label>Labels</Menu.Label>
+                      <Menu.Item color="yellow" disabled leftSection={<IconTag />}>Add Label</Menu.Item>
+                      <Menu.Item color="yellow" disabled leftSection={<IconTagOff />}>Remove Label</Menu.Item>
 
-                    <Menu.Divider />
-                    <Menu.Label>Bulk Edit</Menu.Label>
-                    <Menu.Item color="blue" disabled leftSection={<IconPencil size={16} />}>Edit Field</Menu.Item>
-                  </Menu.Dropdown>
-                </Menu>
+                      <Menu.Divider />
+                      <Menu.Label>Bulk Edit</Menu.Label>
+                      <Menu.Item color="blue" disabled leftSection={<IconPencil size={16} />}>Edit Field</Menu.Item>
+                    </Menu.Dropdown>
+                  </Menu>
+                </Group>
+                <Group flex='0'>
+                  <Switch 
+                    checked={collapseContext?.analyticsOpened}
+                    onChange={collapseContext?.toggleAnalytics}
+                    size="lg" 
+                    radius="sm" 
+                    onLabel={<IconChartBarPopular />} 
+                    offLabel={<IconChartBarOff />} />
+                </Group>
               </Group>
             </Card>
             {view == "list" ? <ItemTable items={filteredItems} brands={brands} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
@@ -251,6 +263,46 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
       columns={effectiveColumns}
       storeColumnsKey="items"
     />
+  )
+}
+
+function AnalyticsPanel({ items, hide }: { items: Item[], hide: any }) {
+  return (
+    <AppShell.Aside p="sm">
+      <AppShell.Section mb="sm">
+        <Group align="end" grow preventGrowOverflow={false}>
+          <Title ta="center" order={2}>Analytics</Title>
+          <CloseButton hiddenFrom="sm" size="lg" flex="0" onClick={hide} />
+        </Group>
+      </AppShell.Section>
+      <AppShell.Section component={ScrollArea} offsetScrollbars>
+        <Accordion variant="contained" multiple defaultValue={["spending", "count"]}>
+          <Accordion.Item value="spending">
+            <Accordion.Control><Text fz="xl" fw="bold">Spending</Text></Accordion.Control>
+            <Accordion.Panel>
+              <CumulativeSpending items={items} />
+              <Space h="md" />
+              <MonthlySpending items={items} />
+              <Space h="md" />
+              <CategorySpendingDistribution items={items} />
+              <Space h="md" />
+            </Accordion.Panel>
+          </Accordion.Item>
+          <Accordion.Item value="count">
+            <Accordion.Control><Text fz="xl" fw="bold">Item Count</Text></Accordion.Control>
+            <Accordion.Panel>
+              <CumulativeCount items={items} />
+              <Space h="md" />
+              <MonthlyCount items={items} />
+              <Space h="md" />
+              <CategoryCountDistribution items={items} />
+            </Accordion.Panel>
+          </Accordion.Item>
+        </Accordion>
+
+
+      </AppShell.Section>
+    </AppShell.Aside>
   )
 }
 
@@ -773,7 +825,7 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
     } else if ("options" in filter) {
       pass = pass && filter.options.includes(item_val as string | number)
     }
-    console.log(`${attribute}: ${pass} - value: ${item_val}`)
+    // console.log(`${attribute}: ${pass} - value: ${item_val}`)
   }
 
   return pass
