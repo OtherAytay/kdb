@@ -37,7 +37,7 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
   const path = usePathname()
   const [filtersOpen, setFiltersOpen] = useLocalStorage({ key: "filters_open", defaultValue: false })
   const [filtersOpened, { open: openFilters, close: closeFilters, toggle: toggleFilters }] = useDisclosure(filtersOpen);
-  const [analyticsOpen, setAnalyticsOpen] = useLocalStorage({ key: "analytics_open", defaultValue: true })
+  const [analyticsOpen, setAnalyticsOpen] = useLocalStorage({ key: "analytics_open", defaultValue: false })
   const [analyticsOpened, { open: openAnalytics, close: closeAnalytics, toggle: toggleAnalytics }] = useDisclosure(analyticsOpen);
 
   function storeAndToggleFilters() {
