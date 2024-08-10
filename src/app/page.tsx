@@ -69,7 +69,7 @@ export default function Home() {
       <FilterPanel items={items} brands={brands} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
       <AnalyticsPanel items={filteredItems} visible={collapseContext?.analyticsOpened} hide={collapseContext?.toggleAnalytics} />
       <AppShell.Main mt="md">
-        <Container size="xl">
+        <Container fluid>
           <Stack>
             <Card p="sm" py="xs" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
               <Group grow preventGrowOverflow={false}>
