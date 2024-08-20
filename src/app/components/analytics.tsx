@@ -36,7 +36,7 @@ export function CumulativeSpending({ items }: { items: Item[] }) {
     let item_idx = 0
     while (date_idx < dateRange.length) {
       let date = dateRange[date_idx]
-      
+
       if (item_idx < validItems.length) {
         let item = validItems[item_idx]
         let item_purchase_date = (item.purchase_date as Date).toDateString().slice(4)
@@ -99,7 +99,7 @@ export function CumulativeCount({ items }: { items: Item[] }) {
     let item_idx = 0
     while (date_idx < dateRange.length) {
       let date = dateRange[date_idx]
-      
+
       if (item_idx < validItems.length) {
         let item = validItems[item_idx]
         let item_purchase_date = (item.purchase_date as Date).toDateString().slice(4)
@@ -145,12 +145,10 @@ export function CumulativeCount({ items }: { items: Item[] }) {
 /* Monthly */
 
 export function MonthlySpending({ items }: { items: Item[] }) {
-
   let validItems = items?.filter((item) => item.purchase_date && item.price)
   validItems = _.sortBy(validItems, 'purchase_date')
 
   const monthlyAcc = useMemo(() => validItems && validItems.length ? populateMonthRange(validItems[0].purchase_date as Date, validItems[validItems.length - 1].purchase_date as Date) : null, [validItems])
-
 
   let visualization = null
   if (!validItems || validItems.length == 0) {
@@ -209,7 +207,6 @@ export function MonthlySpending({ items }: { items: Item[] }) {
 }
 
 export function MonthlyCount({ items }: { items: Item[] }) {
-
   let validItems = items?.filter((item) => item.purchase_date && item.price)
   validItems = _.sortBy(validItems, 'purchase_date')
 
@@ -291,7 +288,7 @@ export function CategorySpendingDistribution({ items }: { items: Item[] }) {
     let item_idx = 0
     while (date_idx < dateRange.length) {
       let date = dateRange[date_idx]
-      
+
       if (item_idx < validItems.length) {
         let item = validItems[item_idx]
         let item_purchase_date = (item.purchase_date as Date).toDateString().slice(4)
@@ -377,8 +374,8 @@ export function CategoryCountDistribution({ items }: { items: Item[] }) {
     let date_idx = 0
     let item_idx = 0
     while (date_idx < dateRange.length) {
-            let date = dateRange[date_idx]
-      
+      let date = dateRange[date_idx]
+
       if (item_idx < validItems.length) {
         let item = validItems[item_idx]
         let item_purchase_date = (item.purchase_date as Date).toDateString().slice(4)
@@ -446,7 +443,6 @@ function populateDateRange(start: Date, end: Date) {
   startCopy.setHours(0, 0, 0, 0)
   endCopy.setHours(0, 0, 0, 0)
 
-
   let dateRange = []
   while (startCopy < endCopy) {
     dateRange.push(startCopy.toDateString().slice(4))
@@ -458,6 +454,7 @@ function populateDateRange(start: Date, end: Date) {
   return dateRange
 }
 
+// TODO: Iterate over months directly for efficiency
 function populateMonthRange(start: Date, end: Date) {
   let dateRange = populateDateRange(start, end)
 
