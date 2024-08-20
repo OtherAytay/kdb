@@ -1,6 +1,7 @@
 'use client'
 import '@mantine/core/styles.layer.css';
 import '@mantine/dates/styles.layer.css';
+import '@mantine/charts/styles.layer.css';
 import 'mantine-datatable/styles.layer.css';
 import './layout.css'
 
@@ -29,26 +30,41 @@ const themeOverride = createTheme({
 
 export const theme = mergeMantineTheme(DEFAULT_THEME, themeOverride)
 
-export type CollapseContext = { opened: boolean, toggle: () => void }
+export type CollapseContext = { filtersOpened: boolean, toggleFilters: () => void, analyticsOpened: boolean, toggleAnalytics: () => void }
 export const PageContext = createContext<CollapseContext | null>(null);
 
 export default function RootLayout({ children, }: Readonly<{ children: React.ReactNode }>) {
   const path = usePathname()
   const [filtersOpen, setFiltersOpen] = useLocalStorage({ key: "filters_open", defaultValue: false })
-  const [opened, { open, close, toggle }] = useDisclosure(filtersOpen);
+  const [filtersOpened, { open: openFilters, close: closeFilters, toggle: toggleFilters }] = useDisclosure(filtersOpen);
+  const [analyticsOpen, setAnalyticsOpen] = useLocalStorage({ key: "analytics_open", defaultValue: false })
+  const [analyticsOpened, { open: openAnalytics, close: closeAnalytics, toggle: toggleAnalytics }] = useDisclosure(analyticsOpen);
 
-  function toggleFilters() {
-    toggle()
-    setFiltersOpen(!opened)
+  function storeAndToggleFilters() {
+    toggleFilters()
+    setFiltersOpen(!filtersOpened)
+  }
+
+  function storeAndToggleAnalytics() {
+    toggleAnalytics()
+    setAnalyticsOpen(!analyticsOpened)
   }
 
   useEffect(() => {
     if (path != "/") {
-      close()
+      closeFilters()
     } else {
-      localStorage["filters_open"] && JSON.parse(localStorage["filters_open"]) ? open() : close()
+      localStorage["filters_open"] && JSON.parse(localStorage["filters_open"]) ? openFilters() : closeFilters()
     }
-  }, [path, open, close])
+  }, [path, openFilters, closeFilters])
+
+  useEffect(() => {
+    if (path != "/") {
+      closeAnalytics()
+    } else {
+      localStorage["analytics_open"] && JSON.parse(localStorage["analytics_open"]) ? openAnalytics() : closeAnalytics()
+    }
+  }, [path, openAnalytics, closeAnalytics])
 
   return (
     <html lang="en">
@@ -59,12 +75,16 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
         <MantineProvider theme={theme} defaultColorScheme='auto'>
           <AppShell
             header={{ height: "3.5rem", collapsed: false, offset: true }}
-            navbar={{ width: 300, breakpoint: 'sm', collapsed: { desktop: !opened, mobile: !opened } }}
+            navbar={{ width: 300, breakpoint: 'sm', collapsed: { desktop: !filtersOpened, mobile: !filtersOpened } }}
+            aside={{ width: 500, breakpoint: 'sm', collapsed: { desktop: !analyticsOpened, mobile: !analyticsOpened } }}
           >
             {Navbar()}
-            <PageContext.Provider value={{ opened: opened, toggle: toggleFilters }}>
+            <PageContext.Provider value={{ 
+                filtersOpened: filtersOpened, toggleFilters: storeAndToggleFilters,
+                analyticsOpened: analyticsOpened, toggleAnalytics: storeAndToggleAnalytics 
+              }}>
               {children}
-              </PageContext.Provider>
+            </PageContext.Provider>
           </AppShell>
         </MantineProvider>
       </body>

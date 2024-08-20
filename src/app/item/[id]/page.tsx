@@ -2,7 +2,7 @@
 import { ConfirmDeleteModal } from "@/app/components/ConfirmDeleteModal"
 import { deleteItems, duplicateItem, fetchAll } from "@/app/kdb"
 import { Brand, Field, Item } from "@/app/kdb-types"
-import { categoryDisplayName, displayDate } from "@/app/utilities"
+import { categoryDisplayName, deseralizeItems, displayDate } from "@/app/utilities"
 import { Container, Card, AppShell, Group, Button, Image, Title, Text, Anchor, SimpleGrid, Stack, Rating, Center, useComputedColorScheme, Table } from "@mantine/core"
 import { useDisclosure, useSessionStorage } from "@mantine/hooks"
 import { IconCopy, IconPencil, IconTrash } from "@tabler/icons-react"
@@ -20,7 +20,7 @@ const fieldColorOptions = {
 export default function Home({ params }: { params: { id: string } }) {
     const { push } = useRouter();
 
-    const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true })
+    const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deseralizeItems })
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands", getInitialValueInEffect: true })
 
     useEffect(() => {
@@ -63,7 +63,7 @@ export default function Home({ params }: { params: { id: string } }) {
                         <Button variant="outline" color="red" leftSection={<IconTrash />} loading={deleteLoading} onClick={confirmDeleteHandlers.open}>Delete</Button>
                     </Group>
                 </Card>
-                <Group grow align="center" justify="center" mb="md">
+                <Group grow preventGrowOverflow={false} align="center" justify="center" mb="md">
                     <Image w="auto" maw={333} mah={333} radius="md" src={item.image} />
                     <GeneralInfoCard item={item} brand={brand} />
                 </Group>
@@ -84,7 +84,7 @@ function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
 
     let itemName = <Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title>
     if (item.url) {
-        itemName = <Anchor href={item.url}><Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title></Anchor>
+        itemName = <Anchor href={item.url} target="_blank" rel="noopener noreferrer"><Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title></Anchor>
     }
 
     let brandDisplay = (<Title ta="center" order={2}><Text fz="h4">{categoryDisplayName[item.category]}</Text></Title>)
