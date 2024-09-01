@@ -1,5 +1,5 @@
 import { app } from "../app/mongo";
-import { Brand, Field, Item } from "./kdb-types";
+import { Brand, Field, Item, Label, LabelCategory } from "./kdb-types";
 
 const ClusterName = 'mongodb-atlas'
 const DBName = 'kink_db'
@@ -10,6 +10,7 @@ export async function fetchAll() {
     await fetchItems()
     await fetchBrands()
     await fetchFields()
+    await fetchLabels()
 }
 
 export async function fetchItems() {
@@ -174,3 +175,399 @@ export async function createField(field: Field) {
     }
     return Promise.reject()
 }
+
+export async function fetchLabels() {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const labels = db.collection('labels')
+        const label_categories = db.collection('label_categories')
+
+        const allLabels = await labels.find()
+        const allCategories = await label_categories.find()
+
+        sessionStorage['labels'] = JSON.stringify(allLabels)
+        sessionStorage['label_categories'] = JSON.stringify(allCategories)
+        return [allLabels, allCategories]
+    }
+}
+
+export async function createLabel(label: Label) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const labels = db.collection("labels")
+
+        const inserted = await labels.insertOne(label)
+
+        if (inserted) {
+            var store = JSON.parse(sessionStorage["labels"])
+            store.push({ _id: inserted.insertedId.toString(), ...label })
+            sessionStorage["labels"] = JSON.stringify(store)
+        }
+        return inserted
+    }
+    return false
+}
+
+export async function editLabel(label: Label) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const labels = db.collection("labels")
+
+        const updated = await labels.updateOne(
+            { _id: { $oid: label._id } },
+            {
+                $set: {
+                    name: label.name,
+                    description: label.description,
+                    color: label.color,
+                    category: label.category
+                }
+            }
+        )
+
+        if (updated.modifiedCount > 0) {
+            var store = JSON.parse(sessionStorage["labels"])
+            store.forEach((l: Label, idx: number) => {
+                if (l._id == label._id) {
+                    store[idx] = label
+                }
+            })
+            sessionStorage["labels"] = JSON.stringify(store)
+        }
+        return updated
+    }
+    return false
+}
+
+export async function deleteLabel(label: Label) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const labels = db.collection("labels")
+        const items = db.collection("items")
+
+        const updated = await items.updateMany(
+            {},
+            { $pull: { labels: { $in: [label._id?.toString()] } } }
+        )
+
+        if (updated.modifiedCount > 0) {
+            if (sessionStorage["items"]) {
+                var cachedItems = JSON.parse(sessionStorage["items"])
+                for (const item of cachedItems) {
+                    if (item.labels.includes(label._id)) {
+                        item.labels.splice(item.labels.indexOf(label._id), 1)
+                    }
+                }
+                sessionStorage["items"] = JSON.stringify(cachedItems)
+            }
+        }
+
+        const deleted = await labels.deleteOne({ _id: { $oid: label._id } })
+
+        if (deleted.deletedCount > 0) {
+            let store = JSON.parse(sessionStorage["labels"])
+            store = store.filter((l: Label) => l._id != label._id)
+            sessionStorage["labels"] = JSON.stringify(store)
+        }
+        return deleted
+    }
+    return false
+}
+
+export async function createLabelCategory(labelCategory: LabelCategory) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const label_categories = db.collection("label_categories")
+
+        const inserted = await label_categories.insertOne(labelCategory)
+
+        if (inserted) {
+            let store = JSON.parse(sessionStorage["label_categories"])
+            store.push({ _id: inserted.insertedId.toString(), ...labelCategory })
+            sessionStorage["label_categories"] = JSON.stringify(store)
+        }
+        return inserted
+    }
+    return false
+}
+
+export async function editLabelCategory(labelCategory: LabelCategory) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const label_categories = db.collection("label_categories")
+
+        const updated = await label_categories.updateOne(
+            { _id: { $oid: labelCategory._id } },
+            {
+                $set: {
+                    name: labelCategory.name,
+                    description: labelCategory.description,
+                    default_color: labelCategory.default_color,
+                }
+            }
+        )
+
+        if (updated.modifiedCount > 0) {
+            var store = JSON.parse(sessionStorage["label_categories"])
+            store.forEach((lc: LabelCategory, idx: number) => {
+                if (lc._id == labelCategory._id) {
+                    store[idx] = labelCategory
+                }
+            })
+            sessionStorage["label_categories"] = JSON.stringify(store)
+        }
+        return updated
+    }
+    return false
+}
+
+export async function deleteLabelCategory(labelCategory: LabelCategory, cascadeOption: string) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const labels = db.collection("labels")
+        const label_categories = db.collection("label_categories")
+
+        if (cascadeOption == "ungroup") {
+            // Labels that already have colors: remove category assignment
+            let groupedLabels = await labels.find({ category: labelCategory._id, color: { $not: { $in: ["", null] } } })
+            let groupedLabelIds = groupedLabels.map((t) => t._id)
+            await labels.updateMany({ _id: { $in: groupedLabelIds } }, { $set: { category: null } })
+
+            // Labels that don't have a color: set color to category's default color, and remove category assignment
+            let groupedLabelsNoColor = await labels.find({ category: labelCategory._id, color: { $in: ["", null] } })
+            let groupedLabelNoColorIds = groupedLabelsNoColor.map((t) => t._id)
+            await labels.updateMany({ _id: { $in: groupedLabelNoColorIds } }, { $set: { category: null, color: labelCategory.default_color } })
+
+            let store = JSON.parse(sessionStorage["labels"])
+            store = store.map((l: Label) => {
+                if (l.category == labelCategory._id) {
+                    let { category, color, ...rest } = l
+                    return { ...rest, color: color ? color : labelCategory.default_color, category: null }
+                } else {
+                    return l
+                }
+            })
+            sessionStorage["labels"] = JSON.stringify(store)
+        } else if (cascadeOption == "delete") {
+            const items = db.collection('items')
+
+            const deleteLabels = await labels.find({ category: labelCategory._id })
+            const deleteLabelIds = deleteLabels.map((t) => t._id.toString())
+
+            const updated = await items.updateMany(
+                { labels: { $elemMatch: { $in: deleteLabelIds } } },
+                { $pull: { labels: { $in: deleteLabelIds } } }
+            )
+
+            if (updated.modifiedCount > 0) {
+                if (sessionStorage["items"]) {
+                    var cachedItems = JSON.parse(sessionStorage["items"])
+                    for (const item of cachedItems) {
+                        for (const label of deleteLabelIds) {
+                            if (item.labels.includes(label)) {
+                                item.labels.splice(item.labels.indexOf(label), 1)
+                            }
+                        }
+                    }
+                    sessionStorage["items"] = JSON.stringify(cachedItems)
+                }
+            }
+
+            await labels.deleteMany({ category: labelCategory._id })
+
+            let labelStore = JSON.parse(sessionStorage["labels"])
+            labelStore = labelStore.filter((l: Label) => l.category != labelCategory._id)
+            sessionStorage["labels"] = JSON.stringify(labelStore)
+        }
+
+        const deleted = await label_categories.deleteOne({ _id: { $oid: labelCategory._id } })
+
+        if (deleted.deletedCount > 0) {
+            let store = JSON.parse(sessionStorage["label_categories"])
+            store = store.filter((lc: LabelCategory) => lc._id != labelCategory._id)
+            sessionStorage["label_categories"] = JSON.stringify(store)
+        }
+        return deleted
+    }
+    return false
+}
+
+export async function assignLabels(labels: string[], selectedItems: Item[]) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const items = db.collection("items")
+
+        const itemIds = selectedItems.map((item) => { return {$oid: item._id}})
+
+        const updated = await items.updateMany(
+            { "_id": { "$in": itemIds } },
+            { "$addToSet": { "labels": { $each: labels } } },
+        )
+
+        if (updated.modifiedCount > 0) {
+            // Update items cache
+            if (sessionStorage["items"]) {
+                var cachedItems = JSON.parse(sessionStorage["items"])
+                for (const item of selectedItems) {
+                    for (const i of cachedItems) {
+                        if (i._id == item._id) {
+                            for (const label of labels) {
+                                if (!i.labels.includes(label)) {
+                                    i.labels.push(label)
+                                }
+                            }
+                        }
+                    }
+                }
+                sessionStorage["items"] = JSON.stringify(cachedItems)
+            }
+        }
+
+        return updated
+    }
+    return false
+}
+
+export async function unassignLabels(labels: Label[], selectedItems: Item[]) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const items = db.collection("items")
+        const labels_collection = db.collection("labels")
+
+        const itemIds = selectedItems.map((t) => t._id)
+        const labelIds = labels.map((t) => t._id)
+
+        const updated = await items.updateMany(
+            { "_id": { "$in": itemIds } },
+            { "$pull": { "labels": { $in: labelIds } } },
+        )
+
+        const removeExemplarLabelIds = labels.filter((l) => l.exemplar ? itemIds.includes(l.exemplar) : null).filter((l) => l).map((l) => l._id) as string[]
+
+        const removeExemplars = await labels_collection.updateMany(
+            { "_id": { "$in": removeExemplarLabelIds.map((l) => { return { $oid: l } }) } },
+            { "$unset": { "exemplar": "" } }
+        )
+
+        if (updated.modifiedCount > 0) {
+            if (sessionStorage["items"]) {
+                var cachedItems = JSON.parse(sessionStorage["items"])
+                for (const item of selectedItems) {
+                    for (const i of cachedItems) {
+                        if (i._id == item._id) {
+                            for (const label of labelIds) {
+                                if (i.labels.includes(label)) {
+                                    i.labels.splice(i.labels.indexOf(label), 1)
+                                }
+                            }
+                        }
+                    }
+                }
+                sessionStorage["items"] = JSON.stringify(cachedItems)
+            }
+
+            // Update label cache
+            let labelStore = JSON.parse(sessionStorage["labels"])
+            for (const label of labelStore) {
+                if (removeExemplarLabelIds.includes(label._id as string)) {
+                    delete label.exemplar
+                }
+            }
+            sessionStorage["labels"] = JSON.stringify(labelStore)
+
+            // Update exemplar cache
+            if (sessionStorage["exemplars"]) {
+                let exemplarStore = JSON.parse(sessionStorage["exemplars"])
+                removeExemplarLabelIds.forEach((l) => delete exemplarStore[l])
+                sessionStorage["exemplars"] = JSON.stringify(exemplarStore)
+            }
+        }
+
+        return updated
+    }
+    return false
+}
+
+// export async function assignExemplar(tag: string, track: Track) {
+//     const client = app.currentUser?.mongoClient('Cluster0')
+
+//     if (client) {
+//         const db = client.db("musik_tag")
+//         const tags = db.collection("tags")
+
+//         const updated = await tags.updateOne(
+//             { _id: { $oid: tag } },
+//             { $set: { exemplar: track.track_id } }
+//         )
+
+//         if (updated.modifiedCount > 0) {
+//             let tagStore = JSON.parse(sessionStorage["tags"])
+//             tagStore.filter((t: Tag) => t._id == tag)[0].exemplar = track.track_id
+//             sessionStorage["tags"] = JSON.stringify(tagStore)
+
+//             if (sessionStorage["exemplars"]) {
+//                 let exemplarStore = JSON.parse(sessionStorage["exemplars"])
+//                 exemplarStore[tag] = track
+//                 sessionStorage["exemplars"] = JSON.stringify(exemplarStore)
+//             }
+//         }
+//         return updated
+//     }
+//     return false
+// }
+
+// export async function unassignExemplar(tag: Tag) {
+//     const client = app.currentUser?.mongoClient('Cluster0')
+
+//     if (client) {
+//         const db = client.db("musik_tag")
+//         const tags = db.collection("tags")
+
+//         const updated = await tags.updateOne(
+//             { _id: { $oid: tag._id } },
+//             { $unset: { exemplar: "" } }
+//         )
+
+//         if (updated.modifiedCount > 0) {
+//             let tagStore = JSON.parse(sessionStorage["tags"])
+//             tagStore.filter((t: Tag) => t._id == tag._id)[0].exemplar = null
+//             sessionStorage["tags"] = JSON.stringify(tagStore)
+
+//             let exemplarStore = sessionStorage["exemplars"] ? JSON.parse(sessionStorage["exemplars"]) : {}
+//             delete exemplarStore[tag._id as string]
+//             sessionStorage["exemplars"] = JSON.stringify(exemplarStore)
+//         }
+//         return updated
+//     }
+//     return false
+// }
+
+// export async function orderTagGroups(tagGroups: TagGroup[]) {
+//     const client = app.currentUser?.mongoClient('Cluster0')
+
+//     if (client && app.currentUser) {
+//         const customData = client.db('musik_tag').collection("users")
+
+//         const tagGroupIds = tagGroups.map((t) => t._id)
+//         const updated = await customData.updateOne(
+//             { user_id: app.currentUser.id },
+//             { $set: { tag_group_order: tagGroupIds } }
+//         )
+
+//         if (updated.modifiedCount > 0) {
+//             sessionStorage["tagGroups"] = JSON.stringify(tagGroups)
+//         }
+
+//         return updated
+//     }
+//     return false
+// }

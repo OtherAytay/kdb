@@ -67,7 +67,7 @@ export default function Home() {
     function submit(values: ItemFormType) {
         if (app.currentUser) {
             const {features, wishlist, purchase_date, ...rest} = values
-            const item: Item = {...rest, category: category as Category, owner_id: app.currentUser.id }
+            const item: Item = {...rest, category: category as Category, owner_id: app.currentUser.id, labels: [] }
             if (wishlist) { 
                 item.wishlist = true
             } else {

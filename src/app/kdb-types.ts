@@ -1,3 +1,5 @@
+import { MantineColor } from "@mantine/core";
+
 export type Category = "dildo" | "anal" | "bdsm" | "clothing" | "cosmetic" | "gadget"
 export const categoryList: {label: string, value: Category}[] = [
     {label: "Dildo", value: "dildo"}, 
@@ -23,6 +25,7 @@ export interface Item {
     owner_id: string;
     category: Category;
     name: string;
+    labels: string[]; // label object ids
     brand_id?: string;
     url?: string;
     image?: string;
@@ -69,21 +72,19 @@ export interface Field {
 }
 
 export interface LabelCategory {
-    id?: number;
+    _id?: string;
+    owner_id: string;
     name: string;
-    description?: string;
-    default_color?: string;
+    description: string;
+    default_color: MantineColor;
 }
 
 export interface Label {
-    id?: number;
+    _id?: string;
+    owner_id: string;
     name: string;
-    category_id?: number;
-    color: string;
     description: string;
-}
-
-export interface LabelItem {
-    label_id: number;
-    item_id: number;
+    color?: MantineColor;
+    category?: string;
+    exemplar?: string;
 }

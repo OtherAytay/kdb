@@ -6,7 +6,7 @@ import { IconCaretDownFilled, IconChartBarOff, IconChartBarPopular, IconFilter, 
 import _, { debounce, max, mean, meanBy, min, sumBy, uniq } from 'lodash';
 import { DataTable, useDataTableColumns } from "mantine-datatable";
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { Brand, Item, TableType, categoryList } from "./kdb-types";
+import { Brand, Item, Label, LabelCategory, TableType, categoryList } from "./kdb-types";
 
 import { DatePickerInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
@@ -15,6 +15,8 @@ import { ConfirmDeleteModal } from "./components/ConfirmDeleteModal";
 import { CategoryCountDistribution, CategorySpendingDistribution, CumulativeCount, CumulativeSpending, MonthlyCount, MonthlySpending } from "./components/analytics";
 import { deleteItems, fetchAll } from "./kdb";
 import { CollapseContext, PageContext } from "./layout";
+import { LabelModal } from "./components/LabelModal";
+import { ItemLabels } from "./components/ItemLabels";
 
 export default function Home() {
   const colorScheme = useComputedColorScheme()
@@ -29,17 +31,26 @@ export default function Home() {
 
   const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deseralizeItems })
   const [brands, setBrands] = useSessionStorage<Brand[]>({ key: 'brands', getInitialValueInEffect: true })
+  const [labels, setLabels] = useSessionStorage<Label[]>({ key: 'labels', getInitialValueInEffect: true })
+  const [labelCategories, setLabelCategories] = useSessionStorage<LabelCategory[]>({ key: 'label_categories', getInitialValueInEffect: true })
+
+  function reloadCache() {
+    setItems(deseralizeItems(sessionStorage["items"]))
+    setBrands(JSON.parse(sessionStorage["brands"]))
+    setLabels(JSON.parse(sessionStorage["labels"]))
+    setLabelCategories(JSON.parse(sessionStorage["label_categories"]))
+  }
 
   useEffect(() => {
     fetchAll().then(() => {
-      setItems(deseralizeItems(sessionStorage["items"]))
-      setBrands(JSON.parse(sessionStorage["brands"]))
+      reloadCache()
     })
-  }, [setItems, setBrands])
+  }, [setItems, setBrands, setLabels, setLabelCategories])
 
   const [selected, setSelected] = useState([])
   const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
   const [deleteLoading, deleteLoadingHandlers] = useDisclosure(false)
+  const [labelModalOpened, labelModalHandlers] = useDisclosure(false);
 
   const collapseContext: CollapseContext | null = useContext(PageContext)
 
@@ -74,12 +85,12 @@ export default function Home() {
             <Card p="sm" py="xs" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
               <Group grow preventGrowOverflow={false}>
                 <Group>
-                  <Switch 
+                  <Switch
                     checked={collapseContext?.filtersOpened}
                     onChange={collapseContext?.toggleFilters}
-                    size="lg" 
-                    radius="sm" 
-                    onLabel={<IconFilter />} 
+                    size="lg"
+                    radius="sm"
+                    onLabel={<IconFilter />}
                     offLabel={<IconFilterOff />} />
                   <SegmentedControl
                     display="none"
@@ -110,9 +121,7 @@ export default function Home() {
                       <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={confirmDeleteHandlers.open}>Delete</Menu.Item>
 
                       <Menu.Divider />
-                      <Menu.Label>Labels</Menu.Label>
-                      <Menu.Item color="yellow" disabled leftSection={<IconTag />}>Add Label</Menu.Item>
-                      <Menu.Item color="yellow" disabled leftSection={<IconTagOff />}>Remove Label</Menu.Item>
+                      <Menu.Item color="yellow" leftSection={<IconTag />} onClick={labelModalHandlers.open}>Manage Labels</Menu.Item>
 
                       <Menu.Divider />
                       <Menu.Label>Bulk Edit</Menu.Label>
@@ -121,17 +130,17 @@ export default function Home() {
                   </Menu>
                 </Group>
                 <Group flex='0'>
-                  <Switch 
+                  <Switch
                     checked={collapseContext?.analyticsOpened}
                     onChange={collapseContext?.toggleAnalytics}
-                    size="lg" 
-                    radius="sm" 
-                    onLabel={<IconChartBarPopular />} 
+                    size="lg"
+                    radius="sm"
+                    onLabel={<IconChartBarPopular />}
                     offLabel={<IconChartBarOff />} />
                 </Group>
               </Group>
             </Card>
-            {view == "list" ? <ItemTable items={filteredItems} brands={brands} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} /> : null}
+            {view == "list" ? <ItemTable items={filteredItems} brands={brands} labels={labels} labelCategories={labelCategories} labelModalOpened={labelModalOpened} labelModalClose={labelModalHandlers.close} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} reload={reloadCache} /> : null}
           </Stack>
         </Container>
         <ConfirmDeleteModal type={table} count={selected.length} deleteHandler={deleteSelected} opened={confirmDelete} onClose={confirmDeleteHandlers.close} />
@@ -140,8 +149,8 @@ export default function Home() {
   );
 }
 
-function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
-  { items: Item[], brands: Brand[], selected: Item[], setSelected: any, sort: any, setSort: any }) {
+function ItemTable({ items, brands, labels, labelCategories, labelModalOpened, labelModalClose, selected, setSelected, sort, setSort, reload }:
+  { items: Item[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], labelModalOpened: boolean, labelModalClose: any, selected: Item[], setSelected: any, sort: any, setSort: any, reload: any }) {
   const colorScheme = useComputedColorScheme()
   const sortedItems = useMemo(() => sort.direction == "asc" ? _.sortBy(items, sort.columnAccessor) : _.sortBy(items, sort.columnAccessor).toReversed(), [items, sort])
 
@@ -167,6 +176,10 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
             )
           }
         }
+      },
+      {
+        accessor: 'labels', width: 300,
+        render: (item: any) => <ItemLabels assignedLabels={item.labels} labels={labels} labelCategories={labelCategories} />
       },
       {
         accessor: 'description', resizable: true, draggable: true, toggleable: true, render: ({ description }) => {
@@ -242,33 +255,36 @@ function ItemTable({ items, brands, selected, setSelected, sort, setSort }:
   });
 
   return (
-    <DataTable
-      // styling
-      withTableBorder
-      withColumnBorders
-      striped
-      highlightOnHover
-      shadow="sm"
-      borderRadius="sm"
-      mih={150}
-      height="77vh"
-      fz={"md"}
-      // scrollAreaProps={{ offsetScrollbars: true }}
+    <>
+      {labels != undefined && labelCategories != undefined ? <LabelModal selectedItems={selected} labels={labels} labelCategories={labelCategories} opened={labelModalOpened} close={labelModalClose} reload={reload} /> : null}
+      <DataTable
+        // styling
+        withTableBorder
+        withColumnBorders
+        striped
+        highlightOnHover
+        shadow="sm"
+        borderRadius="sm"
+        mih={150}
+        height="77vh"
+        fz={"md"}
+        // scrollAreaProps={{ offsetScrollbars: true }}
 
-      // selection
-      selectedRecords={selected}
-      onSelectedRecordsChange={setSelected}
-      selectionCheckboxProps={{ radius: "sm" }}
-      idAccessor="_id"
+        // selection
+        selectedRecords={selected}
+        onSelectedRecordsChange={setSelected}
+        selectionCheckboxProps={{ radius: "sm" }}
+        idAccessor="_id"
 
-      records={sortedItems}
-      sortStatus={sort}
-      onSortStatusChange={setSort}
+        records={sortedItems}
+        sortStatus={sort}
+        onSortStatusChange={setSort}
 
-      bodyRef={bodyRef}
-      columns={effectiveColumns}
-      storeColumnsKey="items"
-    />
+        bodyRef={bodyRef}
+        columns={effectiveColumns}
+        storeColumnsKey="items"
+      />
+    </>
   )
 }
 
@@ -807,11 +823,11 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
         if (!end.value) { continue }
 
         var filter_val = end.value
-        let check_val: Date | string | number | boolean = item_val
+        let check_val: Date | string | number | boolean | string[] = item_val
 
         if (attribute.includes("date") && typeof item_val != "boolean") {
           filter_val = (new Date(filter_val))
-          check_val = (new Date(item_val))
+          check_val = (new Date(item_val as string | number | Date))
         }
 
         switch (end.operation) {
