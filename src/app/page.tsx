@@ -1,8 +1,8 @@
 'use client'
 import { deseralizeItems } from "@/app/utilities";
-import { Accordion, ActionIcon, AppShell, Autocomplete, Button, Card, Checkbox, CloseButton, Container, Divider, Group, InputVariant, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { Accordion, ActionIcon, AppShell, Autocomplete, Button, Card, Checkbox, CloseButton, Container, Divider, Group, InputVariant, MultiSelect, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Switch, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus } from "@tabler/icons-react";
-import { debounce, max, min, uniq } from 'lodash';
+import _, { debounce, max, min, uniq } from 'lodash';
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { Brand, Item, Label, LabelCategory, TableType, categoryList } from "@/app/kdb-types";
 
@@ -148,7 +148,7 @@ export default function Home() {
 
   return (
     <>
-      <FilterPanel items={items} brands={brands} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
+      <FilterPanel items={items} brands={brands} labels={labels} labelCategories={labelCategories} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
       <AnalyticsPanel items={filteredItems} visible={collapseContext?.analyticsOpened} hide={collapseContext?.toggleAnalytics} />
       <AppShell.Main mt="md">
         <Container fluid>
@@ -219,7 +219,7 @@ function AnalyticsPanel({ items, visible, hide }: { items: Item[], visible: bool
   )
 }
 
-function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brands: Brand[], setFilters: any, hide: any }) {
+function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide }: { items: Item[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], setFilters: any, hide: any }) {
   const allFilterGroups = ["general", "purchase", "specifications"]
   const [openFilterGroups, setOpenFilterGroups] = useState<string[]>(allFilterGroups)
   const [continuousFilter, setContinuousFilter] = useSessionStorage({ key: "continuous_filter", defaultValue: false })
@@ -246,13 +246,18 @@ function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brand
   const userSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_size).filter((i) => i)) as string[], [items])
   const brandNames = useMemo(() => uniq(brands?.map((b: Brand) => b.name)), [brands])
 
-  // Form management
+  // Tag Data Preprocessing
+  const ungroupedLabels = useMemo(() => { return { group: "Ungrouped", items: labels?.filter((label) => label.category == null).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } }, [labels])
+  const groupedLabels = useMemo(() => { return labelCategories?.map((tagGroup) => { return { group: tagGroup.name, items: labels?.filter((label) => label.category == tagGroup._id).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } }) }, [labels, labelCategories])
 
+  // Form management
   const filterForm = useForm({
     initialValues: {
       name: "",
       category: categoryList.map((c) => c.value),
       brand: "",
+      labels: [],
+      labels_any_all: false,
       description: "",
       rating: [1, 5],
       rating_note: "",
@@ -268,6 +273,7 @@ function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brand
       name: { keyword: values.name },
       category: { options: values.category },
       brand: { keyword: values.brand },
+      labels: { options: values.labels, any_all: values.labels_any_all },
       description: { keyword: values.description },
       rating: [{ operation: "geq", value: values.rating[0] }, { operation: "leq", value: values.rating[1] }],
       rating_note: { keyword: values.rating_note },
@@ -289,6 +295,8 @@ function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brand
         name: "",
         category: categoryList.map((c) => c.value),
         brand: "",
+        labels: [],
+        labels_any_all: false,
         description: "",
         rating: [1, 5],
         rating_note: "",
@@ -304,11 +312,14 @@ function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brand
 
       let storedFilters = sessionStorage["filters"] ? JSON.parse(sessionStorage["filters"]) : {}
       let storedPurchaseDate = storedFilters && storedFilters.purchase_date ? [new Date(storedFilters.purchase_date[0]), new Date(storedFilters.purchase_date[1])] : null
+      console.log(storedFilters)
 
       filterForm.setValues({
         name: storedFilters.name || "",
         category: storedFilters.category || categoryList.map((c) => c.value),
         brand: storedFilters.brand || "",
+        labels: storedFilters.labels || [],
+        labels_any_all: storedFilters.labels_any_all,
         description: storedFilters.description || "",
         rating: storedFilters.rating || [1, 5],
         rating_note: storedFilters.rating_note || "",
@@ -392,7 +403,19 @@ function FilterPanel({ items, brands, setFilters, hide }: { items: Item[], brand
                   data={brandNames}
                   {...filterForm.getInputProps('brand')}
                 />
-
+                {/* Label */}
+                <MultiSelect
+                  variant="filled"
+                  label="Labels"
+                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  placeholder="Labels"
+                  searchable data={[ungroupedLabels, ...groupedLabels]}
+                  comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
+                  {...filterForm.getInputProps('labels')}
+                  rightSection={<Switch size="md" ml="md" onLabel="All" offLabel="Any" {...filterForm.getInputProps('labels_any_all')}/>}
+                  rightSectionWidth="auto"
+                  rightSectionPointerEvents="all"
+                />
                 {/* Description */}
                 <TextInput
                   variant="filled"
@@ -665,7 +688,7 @@ type KeywordValue = string
 type RangeAttribute = "rating" | "price" | "purchase_date" | ""
 type RangeValue = [RangeValueEnd, RangeValueEnd]
 type RangeValueEnd = string | number | Date | null
-type MemberAttribute = "category" | ""
+type MemberAttribute = "category" | "labels" | ""
 type MemberValue = string[] | number[]
 
 type Filter = KeywordFilter | RangeFilter | MemberFilter
@@ -682,6 +705,7 @@ interface RangeFilterEnd {
 
 interface MemberFilter {
   options: (string | number)[]
+  any_all?: boolean
 }
 
 function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
@@ -704,9 +728,10 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
       item_val = item[attribute as keyof Item]
     }
 
-    const omitEmpty = ["brand", "description", "user_size", "user_color", "manufacturer_size", "manufacturer_color"]
+    const omitEmpty = ["brand", "description", "user_size", "user_color", "manufacturer_size", "manufacturer_color", "labels"]
     if (item_val == undefined || item_val == null) { continue }
     if (item_val == "" && !omitEmpty.includes(attribute)) { continue }
+    if (typeof item_val == "object" && (item_val as string[]).length == 0 && !omitEmpty.includes(attribute)) { continue }
 
     // Range filter
     if (Array.isArray(filter)) {
@@ -736,7 +761,20 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
 
       // Member filter
     } else if ("options" in filter) {
-      pass = pass && filter.options.includes(item_val as string | number)
+      if (filter.options.length <= 0) { pass = true }
+      else {
+        if (typeof item_val == "object") { // array
+          let item_val_list = item_val as string[]
+          pass &&= item_val_list.length > 0
+          if (filter["any_all"]) { // all
+            pass &&= _.difference(filter.options, item_val_list).length == 0
+          } else { // any
+            pass &&= _.difference(item_val_list, filter.options).length == 0
+          }
+        } else { // string
+          pass = pass && filter.options.includes(item_val as string | number)
+        }
+      }
     }
     // console.log(`${attribute}: ${pass} - value: ${item_val}`)
   }
