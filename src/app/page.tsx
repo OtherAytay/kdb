@@ -761,8 +761,9 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
 
       // Member filter
     } else if ("options" in filter) {
-      if (filter.options.length <= 0) { pass = true }
-      else {
+      if (filter.options.length <= 0) { 
+        continue
+      } else {
         if (typeof item_val == "object") { // array
           let item_val_list = item_val as string[]
           pass &&= item_val_list.length > 0
