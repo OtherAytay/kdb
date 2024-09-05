@@ -10,7 +10,7 @@ export const categoryList: {label: string, value: Category}[] = [
     {label: "Gadget", value: "gadget"}
 ]
 
-export type TableType = "items" | "brands" | "fields"
+export type TableType = "items" | "brands" | "fields" | "labels"
 
 export const fieldColorOptions = {
     "general": "blue",

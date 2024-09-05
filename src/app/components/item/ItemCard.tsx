@@ -1,5 +1,5 @@
 import { Card } from "@mantine/core";
-import { Item } from "../kdb-types";
+import { Item } from "../../kdb-types";
 
 export function ItemCard({ item }: { item: Item[] }) {
 

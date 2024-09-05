@@ -1,6 +1,6 @@
 import { Text, Flex, Center, ThemeIcon, Badge, Divider, HoverCard } from "@mantine/core";
 import { IconTagOff } from "@tabler/icons-react";
-import { Label, LabelCategory } from "../kdb-types";
+import { Label, LabelCategory } from "@/app/kdb-types";
 
 export function ItemLabels({ assignedLabels, labels, labelCategories }: { assignedLabels: string[], labels: Label[], labelCategories: LabelCategory[] }) {
     const labelObjs = labels?.filter((label: Label) => assignedLabels.includes(label._id as string))

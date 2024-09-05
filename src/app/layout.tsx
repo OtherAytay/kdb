@@ -30,7 +30,16 @@ const themeOverride = createTheme({
 
 export const theme = mergeMantineTheme(DEFAULT_THEME, themeOverride)
 
-export type CollapseContext = { filtersOpened: boolean, toggleFilters: () => void, analyticsOpened: boolean, toggleAnalytics: () => void }
+export type CollapseContext = { 
+  filtersOpened: boolean, 
+  toggleFilters: () => void, 
+  openFilters: () => void,
+  closeFilters: () => void, 
+  analyticsOpened: boolean, 
+  toggleAnalytics: () => void,
+  openAnalytics: () => void,
+  closeAnalytics: () => void,
+}
 export const PageContext = createContext<CollapseContext | null>(null);
 
 export default function RootLayout({ children, }: Readonly<{ children: React.ReactNode }>) {
@@ -80,8 +89,8 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
           >
             {Navbar()}
             <PageContext.Provider value={{ 
-                filtersOpened: filtersOpened, toggleFilters: storeAndToggleFilters,
-                analyticsOpened: analyticsOpened, toggleAnalytics: storeAndToggleAnalytics 
+                filtersOpened: filtersOpened, toggleFilters: storeAndToggleFilters, openFilters: openFilters, closeFilters: closeFilters,
+                analyticsOpened: analyticsOpened, toggleAnalytics: storeAndToggleAnalytics, openAnalytics: openAnalytics, closeAnalytics: closeAnalytics,
               }}>
               {children}
             </PageContext.Provider>

@@ -1,22 +1,22 @@
 'use client'
-import { categoryDisplayName, deseralizeItems, displayCurrency, displayDate, median, medianBy } from "@/app/utilities";
-import { useAutoAnimate } from '@formkit/auto-animate/react';
-import { Accordion, ActionIcon, Anchor, AppShell, Autocomplete, Avatar, Badge, Burger, Button, Card, Center, Checkbox, CloseButton, Container, Group, InputVariant, Menu, NumberInput, RangeSlider, RangeSliderValue, Rating, ScrollArea, SegmentedControl, Select, Space, Stack, Switch, Text, TextInput, ThemeIcon, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
-import { IconCaretDownFilled, IconChartBarOff, IconChartBarPopular, IconFilter, IconFilterOff, IconLayoutGrid, IconListDetails, IconPencil, IconRefresh, IconRefreshOff, IconRestore, IconShoppingCartStar, IconTableMinus, IconTablePlus, IconTag, IconTagOff, IconTextCaption, IconTrash } from "@tabler/icons-react";
-import _, { debounce, max, mean, meanBy, min, sumBy, uniq } from 'lodash';
-import { DataTable, useDataTableColumns } from "mantine-datatable";
+import { deseralizeItems } from "@/app/utilities";
+import { Accordion, ActionIcon, AppShell, Autocomplete, Button, Card, Checkbox, CloseButton, Container, Divider, Group, InputVariant, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus } from "@tabler/icons-react";
+import { debounce, max, min, uniq } from 'lodash';
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { Brand, Item, Label, LabelCategory, TableType, categoryList } from "./kdb-types";
+import { Brand, Item, Label, LabelCategory, TableType, categoryList } from "@/app/kdb-types";
 
 import { DatePickerInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { useDebouncedState, useDisclosure, useSessionStorage } from "@mantine/hooks";
-import { ConfirmDeleteModal } from "./components/ConfirmDeleteModal";
-import { CategoryCountDistribution, CategorySpendingDistribution, CumulativeCount, CumulativeSpending, MonthlyCount, MonthlySpending } from "./components/analytics";
-import { deleteItems, fetchAll } from "./kdb";
-import { CollapseContext, PageContext } from "./layout";
-import { LabelModal } from "./components/LabelModal";
-import { ItemLabels } from "./components/ItemLabels";
+import { ConfirmDeleteModal } from "@/app/components/ConfirmDeleteModal";
+import { CategoryCountDistribution, CategorySpendingDistribution, CumulativeCount, CumulativeSpending, MonthlyCount, MonthlySpending } from "@/app/components/analytics";
+import { deleteItems, fetchAll } from "@/app/kdb";
+import { CollapseContext, PageContext } from "@/app/layout";
+import { ItemActions } from "@/app/components/item/ItemActions";
+import { ItemTable } from "@/app/components/item/ItemTable";
+import { LabelTable } from "@/app/components/label/LabelTable";
+import { LabelActions } from "./components/label/LabelActions";
 
 export default function Home() {
   const colorScheme = useComputedColorScheme()
@@ -48,11 +48,32 @@ export default function Home() {
   }, [setItems, setBrands, setLabels, setLabelCategories])
 
   const [selected, setSelected] = useState([])
+  useEffect(() => setSelected([]), [table])
+
   const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
   const [deleteLoading, deleteLoadingHandlers] = useDisclosure(false)
   const [labelModalOpened, labelModalHandlers] = useDisclosure(false);
 
   const collapseContext: CollapseContext | null = useContext(PageContext)
+  useEffect(() => {
+    if (!collapseContext) { return }
+
+    if (table != "items") {
+      collapseContext.closeFilters()
+    } else {
+      localStorage["filters_open"] && JSON.parse(localStorage["filters_open"]) ? collapseContext.openFilters() : collapseContext.closeFilters()
+    }
+  }, [table])
+
+  useEffect(() => {
+    if (!collapseContext) { return }
+
+    if (table != "items") {
+      collapseContext.closeAnalytics()
+    } else {
+      localStorage["analytics_open"] && JSON.parse(localStorage["analytics_open"]) ? collapseContext.openAnalytics() : collapseContext.closeAnalytics()
+    }
+  }, [table])
 
   function deleteSelected() {
     deleteLoadingHandlers.open()
@@ -75,6 +96,54 @@ export default function Home() {
     })
   ), [items, brands, filters])
 
+  const [expandedGroups, setExpandedGroups] = useState<(string | null)[]>([])
+  function expandAll() {
+    const labelGroupIds = labelCategories.map((lc) => lc._id as string)
+    setExpandedGroups([null, ...labelGroupIds])
+  }
+
+  function collapseAll() { setExpandedGroups([]) }
+
+  // Table dispatch
+  let actionDisplay = null
+  let tableDisplay = null
+  switch (table) {
+    case "items":
+      actionDisplay = (
+        <ItemActions
+          view={view} setView={setView} selected={selected}
+          collapseContext={collapseContext} deleteLoading={deleteLoading}
+          openDeleteModal={confirmDeleteHandlers.open} openLabelModal={labelModalHandlers.open}
+        />
+      )
+      tableDisplay = (
+        <ItemTable
+          items={filteredItems} brands={brands} labels={labels} labelCategories={labelCategories}
+          labelModalOpened={labelModalOpened} labelModalClose={labelModalHandlers.close}
+          selected={selected} setSelected={setSelected}
+          sort={sort} setSort={setSort} reload={reloadCache} />
+      );
+      break;
+    case "brands": tableDisplay = null; break;
+    case "fields": tableDisplay = null; break;
+    case "labels":
+      actionDisplay = (
+        <LabelActions
+          expandAll={expandAll} collapseAll={collapseAll}
+          deleteLoading={deleteLoading} openDeleteModal={confirmDeleteHandlers.open} openLabelModal={labelModalHandlers.open}
+        />
+      )
+      tableDisplay = (
+        <LabelTable
+          labels={labels}
+          labelCategories={labelCategories}
+          expandedGroups={expandedGroups}
+          setExpandedGroups={setExpandedGroups}
+        />
+      )
+      break;
+  }
+
   return (
     <>
       <FilterPanel items={items} brands={brands} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
@@ -83,209 +152,29 @@ export default function Home() {
         <Container fluid>
           <Stack>
             <Card p="sm" py="xs" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
-              <Group grow preventGrowOverflow={false}>
-                <Group>
-                  <Switch
-                    checked={collapseContext?.filtersOpened}
-                    onChange={collapseContext?.toggleFilters}
-                    size="lg"
-                    radius="sm"
-                    onLabel={<IconFilter />}
-                    offLabel={<IconFilterOff />} />
-                  <SegmentedControl
-                    display="none"
-                    value={view}
-                    onChange={setView}
-                    color="violet"
-                    data={[
-                      { label: <Center><IconListDetails /></Center>, value: "list" },
-                      { label: <Center><IconLayoutGrid /></Center>, value: "card" },
-                    ]}
-                  />
-                  <Select
-                    value={table}
-                    onChange={(value) => setTable(value as TableType)}
-                    allowDeselect={false}
-                    maw={100}
-                    data={[
-                      { label: "Items", value: "items" },
-                      { label: "Brands", value: "brands", disabled: true },
-                      { label: "Fields", value: "fields", disabled: true }
-                    ]}
-                  />
-                  <Menu>
-                    <Menu.Target>
-                      <Button loading={deleteLoading} disabled={selected.length == 0}>Actions <IconCaretDownFilled /></Button>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={confirmDeleteHandlers.open}>Delete</Menu.Item>
-
-                      <Menu.Divider />
-                      <Menu.Item color="yellow" leftSection={<IconTag />} onClick={labelModalHandlers.open}>Manage Labels</Menu.Item>
-
-                      <Menu.Divider />
-                      <Menu.Label>Bulk Edit</Menu.Label>
-                      <Menu.Item color="blue" disabled leftSection={<IconPencil size={16} />}>Edit Field</Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
-                </Group>
-                <Group flex='0'>
-                  <Switch
-                    checked={collapseContext?.analyticsOpened}
-                    onChange={collapseContext?.toggleAnalytics}
-                    size="lg"
-                    radius="sm"
-                    onLabel={<IconChartBarPopular />}
-                    offLabel={<IconChartBarOff />} />
-                </Group>
-              </Group>
+              {/* Table Selector */}
+              <SegmentedControl
+                value={table}
+                onChange={(value) => setTable(value as TableType)}
+                color="violet"
+                mx="xl"
+                data={[
+                  { label: "Items", value: "items" },
+                  { label: "Brands", value: "brands", disabled: true },
+                  { label: "Fields", value: "fields", disabled: true },
+                  { label: "Labels", value: "labels" }
+                ]}
+              />
+              <Divider my="xs" />
+              {actionDisplay}
             </Card>
-            {view == "list" ? <ItemTable items={filteredItems} brands={brands} labels={labels} labelCategories={labelCategories} labelModalOpened={labelModalOpened} labelModalClose={labelModalHandlers.close} selected={selected} setSelected={setSelected} sort={sort} setSort={setSort} reload={reloadCache} /> : null}
+            {tableDisplay}
           </Stack>
         </Container>
         <ConfirmDeleteModal type={table} count={selected.length} deleteHandler={deleteSelected} opened={confirmDelete} onClose={confirmDeleteHandlers.close} />
       </AppShell.Main>
     </>
   );
-}
-
-function ItemTable({ items, brands, labels, labelCategories, labelModalOpened, labelModalClose, selected, setSelected, sort, setSort, reload }:
-  { items: Item[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], labelModalOpened: boolean, labelModalClose: any, selected: Item[], setSelected: any, sort: any, setSort: any, reload: any }) {
-  const colorScheme = useComputedColorScheme()
-  const sortedItems = useMemo(() => sort.direction == "asc" ? _.sortBy(items, sort.columnAccessor) : _.sortBy(items, sort.columnAccessor).toReversed(), [items, sort])
-
-  const [bodyRef] = useAutoAnimate<HTMLTableSectionElement>();
-  const { effectiveColumns } = useDataTableColumns<Item>({
-    key: "items",
-    columns: [
-      {
-        accessor: 'name', title: 'Name', sortable: true, width: "20rem", resizable: true, draggable: true, render: ({ _id, name, image }, idx) => (
-          <Group key={idx} wrap="nowrap">
-            <Avatar src={image} radius="sm" />
-            <Anchor href={"/item/" + _id}>{name}</Anchor>
-          </Group>
-        ), footer: <Text>{items?.length} Items</Text>
-      },
-      { accessor: 'category', sortable: true, resizable: true, draggable: true, toggleable: true, render: ({ category }) => categoryDisplayName[category] },
-      {
-        accessor: 'brand_id', title: 'Brand', resizable: true, draggable: true, toggleable: true, render: ({ brand_id }) => {
-          let brand = brands?.filter((brand: Brand) => brand._id == brand_id)[0]
-          if (brand) {
-            return (
-              <Anchor href={brand.url} target="_blank" rel="noopener noreferrer">{brand.name}</Anchor>
-            )
-          }
-        }
-      },
-      {
-        accessor: 'labels', width: 300,
-        render: (item: any) => <ItemLabels assignedLabels={item.labels} labels={labels} labelCategories={labelCategories} />
-      },
-      {
-        accessor: 'description', resizable: true, draggable: true, toggleable: true, render: ({ description }) => {
-          if (description) {
-            return (
-              <Tooltip
-                label={<Text c={colorScheme == "dark" ? "white" : "black"}>{description}</Text>}
-                multiline
-                maw="15rem"
-                events={{ hover: true, focus: false, touch: true }}
-                color={colorScheme == "dark" ? "dark" : "white"}>
-                <Center>
-                  <ThemeIcon size="lg" color="green" radius="sm"><IconTextCaption /></ThemeIcon>
-                </Center>
-              </Tooltip>
-            )
-          } else {
-            return (
-              <Center>
-                <Badge radius="sm" color="red">None</Badge>
-              </Center>
-            )
-          }
-        }
-      },
-      {
-        accessor: 'rating', resizable: true, draggable: true, toggleable: true, sortable: true, render: ({ rating, rating_note }) => {
-          if (rating_note) {
-            return (
-              <Tooltip
-                label={<Text c={colorScheme == "dark" ? "white" : "black"}>{rating_note}</Text>}
-                multiline
-                maw="15rem"
-                events={{ hover: true, focus: false, touch: true }}
-                color={colorScheme == "dark" ? "dark" : "white"}>
-                <Rating readOnly value={rating || 0} />
-              </Tooltip>
-            )
-          } else {
-            return (
-              <Rating readOnly value={rating || 0} />
-            )
-          }
-        }, footer:
-          <Tooltip label={`Average Rating: ${meanBy(items?.filter((i: Item) => i.rating), "rating")}`}>
-            <Rating readOnly fractions={10} value={meanBy(items?.filter((i: Item) => i.rating), "rating")} />
-          </Tooltip>
-      },
-      {
-        accessor: 'price', resizable: true, draggable: true, toggleable: true, sortable: true,
-        render: ({ price }) => price ? <Text>{displayCurrency(price)}</Text> : null,
-        footer:
-          <Tooltip label={`Average Price: ${displayCurrency(meanBy(items, "price"))}, Median Price: ${displayCurrency(medianBy(items, 'price'))}, Total Price: ${displayCurrency(sumBy(items, "price"))}`}>
-            <Text>{displayCurrency(sumBy(items, "price"))}</Text>
-          </Tooltip>
-      },
-      {
-        accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true,
-        render: ({ purchase_date, wishlist }) =>
-          purchase_date ? <Text>{displayDate(purchase_date)}</Text>
-            : wishlist ? <Center><Badge size="lg" color="yellow.5" radius="sm"><IconShoppingCartStar size={16} /> Wishlisted</Badge></Center>
-              : null,
-        footer:
-          <Tooltip label={`Average Age: ${mean(items?.filter((i: Item) => i.purchase_date).map((i: Item) => i.purchase_date ? ((new Date()).getTime() - (new Date(i.purchase_date)).getTime()) / 86400000 : null)).toFixed(2)} Days, Median Age: ${median(items?.filter((i: Item) => i.purchase_date).map((i: Item) => i.purchase_date ? ((new Date()).getTime() - (new Date(i.purchase_date)).getTime()) / 86400000 : null)).toFixed(2)} Days`}>
-            <Text>{mean(items?.filter((i: Item) => i.purchase_date).map((i: Item) => i.purchase_date ? ((new Date()).getTime() - (new Date(i.purchase_date)).getTime()) / 86400000 : null)).toFixed(0)} Days</Text>
-          </Tooltip>
-      },
-      { accessor: 'user_size', resizable: true, draggable: true, toggleable: true },
-      { accessor: 'user_color', resizable: true, draggable: true, toggleable: true },
-      { accessor: 'manufacturer_size', resizable: true, draggable: true, toggleable: true },
-      { accessor: 'manufacturer_color', resizable: true, draggable: true, toggleable: true },
-    ]
-  });
-
-  return (
-    <>
-      {labels != undefined && labelCategories != undefined ? <LabelModal selectedItems={selected} labels={labels} labelCategories={labelCategories} opened={labelModalOpened} close={labelModalClose} reload={reload} /> : null}
-      <DataTable
-        // styling
-        withTableBorder
-        withColumnBorders
-        striped
-        highlightOnHover
-        shadow="sm"
-        borderRadius="sm"
-        mih={150}
-        height="77vh"
-        fz={"md"}
-        // scrollAreaProps={{ offsetScrollbars: true }}
-
-        // selection
-        selectedRecords={selected}
-        onSelectedRecordsChange={setSelected}
-        selectionCheckboxProps={{ radius: "sm" }}
-        idAccessor="_id"
-
-        records={sortedItems}
-        sortStatus={sort}
-        onSortStatusChange={setSort}
-
-        bodyRef={bodyRef}
-        columns={effectiveColumns}
-        storeColumnsKey="items"
-      />
-    </>
-  )
 }
 
 function AnalyticsPanel({ items, visible, hide }: { items: Item[], visible: boolean | undefined, hide: any }) {

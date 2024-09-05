@@ -1,11 +1,11 @@
-import { app } from "../mongo";
+import { app } from "@/app/mongo";
 import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { TextInput, Textarea, ColorInput, Select, Center, Button } from "@mantine/core";
 import { useMemo } from "react";
 import { LabelCategorySelectOption } from "./LabelCategorySelectOption";
-import { Label, LabelCategory } from "../kdb-types";
-import { createLabel } from "../kdb";
+import { Label, LabelCategory } from "@/app/kdb-types";
+import { createLabel } from "@/app/kdb";
 
 export function LabelForm({ labelCategories: labelCategories, userSettings, callback }: { labelCategories: LabelCategory[], userSettings?: any, callback?: any }) {
     let labelCategoryData: any = useMemo(() => {

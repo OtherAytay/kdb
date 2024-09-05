@@ -1,9 +1,9 @@
 import { Button, Center, ColorInput, TextInput, Textarea } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
-import { app } from "../mongo";
-import { createLabelCategory } from "../kdb";
-import { LabelCategory } from "../kdb-types";
+import { app } from "@/app/mongo";
+import { createLabelCategory } from "@/app/kdb";
+import { LabelCategory } from "@/app/kdb-types";
 
 
 export function LabelCategoryForm({ callback }: { callback?: any }) {
