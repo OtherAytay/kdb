@@ -247,8 +247,8 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
   const brandNames = useMemo(() => uniq(brands?.map((b: Brand) => b.name)), [brands])
 
   // Tag Data Preprocessing
-  const ungroupedLabels = useMemo(() => { return { group: "Ungrouped", items: labels?.filter((label) => label.category == null).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } }, [labels])
-  const groupedLabels = useMemo(() => { return labelCategories?.map((tagGroup) => { return { group: tagGroup.name, items: labels?.filter((label) => label.category == tagGroup._id).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } }) }, [labels, labelCategories])
+  const ungroupedLabels = useMemo(() => { return labels ? { group: "Ungrouped", items: labels.filter((label) => label.category == null).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } : {group: "Ungrouped", items: []}}, [labels])
+  const groupedLabels = useMemo(() => { return labels && labelCategories ? labelCategories.map((tagGroup) => { return { group: tagGroup.name, items: labels?.filter((label) => label.category == tagGroup._id).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } }) : [] }, [labels, labelCategories])
 
   // Form management
   const filterForm = useForm({
