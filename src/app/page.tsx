@@ -130,6 +130,8 @@ export default function Home() {
       actionDisplay = (
         <LabelActions
           expandAll={expandAll} collapseAll={collapseAll}
+          labels={labels} setLabels={setLabels}
+          labelCategories={labelCategories} setLabelCategories={setLabelCategories}
         />
       )
       tableDisplay = (
@@ -138,6 +140,7 @@ export default function Home() {
           labelCategories={labelCategories}
           expandedGroups={expandedGroups}
           setExpandedGroups={setExpandedGroups}
+          setLabels={setLabels} setLabelCategories={setLabelCategories}
         />
       )
       break;
