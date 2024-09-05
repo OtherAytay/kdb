@@ -1,8 +1,7 @@
 import { Label, LabelCategory } from "@/app/kdb-types";
-import { Center, Group, ActionIcon, MantineColor, Avatar, ThemeIcon, Tooltip, ColorSwatch, useComputedColorScheme } from "@mantine/core";
-import { IconPencil, IconTrash, IconTag, IconMusicOff } from "@tabler/icons-react";
+import { Center, Group, ActionIcon, MantineColor, Tooltip, ColorSwatch, useComputedColorScheme } from "@mantine/core";
+import { IconPencil, IconTrash, IconTag } from "@tabler/icons-react";
 import { DataTable } from "mantine-datatable";
-import { useState } from "react";
 
 
 type TableLabelGroup = LabelCategory | LabelUngroup

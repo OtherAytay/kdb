@@ -130,7 +130,6 @@ export default function Home() {
       actionDisplay = (
         <LabelActions
           expandAll={expandAll} collapseAll={collapseAll}
-          deleteLoading={deleteLoading} openDeleteModal={confirmDeleteHandlers.open} openLabelModal={labelModalHandlers.open}
         />
       )
       tableDisplay = (
