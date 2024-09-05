@@ -12,8 +12,8 @@ export function ItemActions({ view, setView, selected, collapseContext, deleteLo
         <Switch
           checked={collapseContext?.filtersOpened}
           onChange={collapseContext?.toggleFilters}
-          size="lg"
-          radius="sm"
+          size="xl"
+          radius="md"
           onLabel={<IconFilter />}
           offLabel={<IconFilterOff />} />
         {/* View Selector - NOT IMPLEMENTED */}
@@ -27,30 +27,18 @@ export function ItemActions({ view, setView, selected, collapseContext, deleteLo
             { label: <Center><IconLayoutGrid /></Center>, value: "card" },
           ]}
         />
-        {/* Selected Items - Action Menu */}
-        <Menu>
-          <Menu.Target>
-            <Button loading={deleteLoading} disabled={selected.length == 0}>Actions <IconCaretDownFilled /></Button>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Item color="red" leftSection={<IconTrash size={16} />} onClick={openDeleteModal}>Delete</Menu.Item>
-
-            <Menu.Divider />
-            <Menu.Item color="yellow" leftSection={<IconTag />} onClick={openLabelModal}>Manage Labels</Menu.Item>
-
-            <Menu.Divider />
-            <Menu.Label>Bulk Edit</Menu.Label>
-            <Menu.Item color="blue" disabled leftSection={<IconPencil size={16} />}>Edit Field</Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
+        {/* Selected Items - Actions */}
+        <Button color="red" disabled={selected.length <= 0} loading={deleteLoading} leftSection={<IconTrash size={16} />} onClick={openDeleteModal}>Delete</Button>
+        <Button color="yellow.5" disabled={selected.length <= 0} leftSection={<IconTag />} onClick={openLabelModal}>Manage Labels</Button>
+        <Button color="blue" disabled={true} leftSection={<IconPencil size={16} />}>Edit Field</Button>
       </Group>
       <Group flex='0'>
         {/* Analytics Visibility Switch */}
         <Switch
           checked={collapseContext?.analyticsOpened}
           onChange={collapseContext?.toggleAnalytics}
-          size="lg"
-          radius="sm"
+          size="xl"
+          radius="md"
           onLabel={<IconChartBarPopular />}
           offLabel={<IconChartBarOff />} />
       </Group>
