@@ -24,8 +24,8 @@ export async function fetchItems() {
         const items = db.collection('items')
 
         let allItems: Item[] = await items.find()
-        allItems = allItems.map((item) => { 
-            let {purchase_date, ...rest} = item
+        allItems = allItems.map((item) => {
+            let { purchase_date, ...rest } = item
             return {
                 ...rest,
                 purchase_date: purchase_date ? new Date(purchase_date) : purchase_date
@@ -61,12 +61,12 @@ export async function editItem(id: string, item: Item) {
     if (db && app.currentUser) {
         const items = db.collection('items')
 
-        const replaced = await items.findOneAndReplace({ _id: {$oid: id} }, item)
+        const replaced = await items.findOneAndReplace({ _id: { $oid: id } }, item)
 
         if (replaced) {
             let store = JSON.parse(sessionStorage["items"])
             store = store.filter((i: Item) => i._id != id)
-            store.push({_id: id, ...item})
+            store.push({ _id: id, ...item })
             sessionStorage["items"] = JSON.stringify(store)
         }
         return replaced
@@ -79,13 +79,13 @@ export async function duplicateItem(item: Item) {
 
     if (db && app.currentUser) {
         const items = db.collection('items')
-        const {_id, ...rest} = item
+        const { _id, ...rest } = item
 
         const inserted = await items.insertOne(rest)
 
         if (inserted) {
             let store = JSON.parse(sessionStorage["items"])
-            store.push({_id: inserted.insertedId, ...rest})
+            store.push({ _id: inserted.insertedId, ...rest })
             sessionStorage["items"] = JSON.stringify(store)
         }
         return inserted
@@ -407,7 +407,7 @@ export async function assignLabels(labels: string[], selectedItems: Item[]) {
     if (db && app.currentUser) {
         const items = db.collection("items")
 
-        const itemIds = selectedItems.map((item) => { return {$oid: item._id}})
+        const itemIds = selectedItems.map((item) => { return { $oid: item._id } })
 
         const updated = await items.updateMany(
             { "_id": { "$in": itemIds } },
@@ -594,7 +594,7 @@ export async function assignGroups(groups: string[], selectedItems: Item[]) {
         const groups_collection = db.collection("groups")
 
         const itemIds = selectedItems.map((item) => item._id)
-        const groupIds = groups.map((group) => { return {$oid: group}})
+        const groupIds = groups.map((group) => { return { $oid: group } })
 
         const updated = await groups_collection.updateMany(
             { "_id": { "$in": groupIds } },
@@ -606,7 +606,9 @@ export async function assignGroups(groups: string[], selectedItems: Item[]) {
             if (sessionStorage["groups"]) {
                 var cachedGroups = JSON.parse(sessionStorage["groups"])
                 for (const group of cachedGroups) {
-                    group.items = _.union(group.items, itemIds)
+                    if (groups.includes(group._id)) {
+                        group.items = _.union(group.items, itemIds)
+                    }
                 }
                 sessionStorage["groups"] = JSON.stringify(cachedGroups)
             }
@@ -624,7 +626,7 @@ export async function unassignGroups(groups: Group[], selectedItems: Item[]) {
         const groups_collection = db.collection("groups")
 
         const itemIds = selectedItems.map((t) => t._id)
-        const groupIds = groups.map((group) => { return {$oid: group._id}})
+        const groupIds = groups.map((group) => { return { $oid: group._id } })
 
         const updated = await groups_collection.updateMany(
             { "_id": { "$in": groupIds } },
@@ -636,7 +638,9 @@ export async function unassignGroups(groups: Group[], selectedItems: Item[]) {
             if (sessionStorage["groups"]) {
                 var cachedGroups = JSON.parse(sessionStorage["groups"])
                 for (const group of cachedGroups) {
-                    group.items = _.difference(group.items, itemIds)
+                    if (groups.includes(group._id)) {
+                        group.items = _.difference(group.items, itemIds)
+                    }
                 }
                 sessionStorage["groups"] = JSON.stringify(cachedGroups)
             }
