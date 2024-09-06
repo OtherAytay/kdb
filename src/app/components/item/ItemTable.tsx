@@ -1,4 +1,4 @@
-import { Item, Brand, Label, LabelCategory } from "@/app/kdb-types";
+import { Item, Group as GroupType, Brand, Label, LabelCategory } from "@/app/kdb-types";
 import { categoryDisplayName, displayCurrency, medianBy, displayDate, median } from "@/app/utilities";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useComputedColorScheme, Group, Avatar, Anchor, Center, Text, ThemeIcon, Tooltip, Badge, Rating } from "@mantine/core";
@@ -8,9 +8,13 @@ import { useDataTableColumns, DataTable } from "mantine-datatable";
 import { useMemo } from "react";
 import { ItemLabels } from "@/app/components/label/ItemLabels";
 import { LabelModal } from "@/app/components/label/LabelModal";
+import { GroupModal } from "../group/GroupModal";
 
-export function ItemTable({ items, brands, labels, labelCategories, labelModalOpened, labelModalClose, selected, setSelected, sort, setSort, reload }:
-  { items: Item[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], labelModalOpened: boolean, labelModalClose: any, selected: Item[], setSelected: any, sort: any, setSort: any, reload: any }) {
+export function ItemTable({ items, groups, brands, labels, labelCategories, labelModalOpened, labelModalClose, groupModalOpened, groupModalClose, selected, setSelected, sort, setSort, reload }:
+    { items: Item[], groups: GroupType[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], 
+      labelModalOpened: boolean, labelModalClose: any, groupModalOpened: boolean, groupModalClose: any,
+      selected: Item[], setSelected: any, sort: any, setSort: any, reload: any 
+}) {
   const colorScheme = useComputedColorScheme()
   const sortedItems = useMemo(() => sort.direction == "asc" ? _.sortBy(items, sort.columnAccessor) : _.sortBy(items, sort.columnAccessor).toReversed(), [items, sort])
 
@@ -117,6 +121,7 @@ export function ItemTable({ items, brands, labels, labelCategories, labelModalOp
   return (
     <>
       {labels != undefined && labelCategories != undefined ? <LabelModal selectedItems={selected} labels={labels} labelCategories={labelCategories} opened={labelModalOpened} close={labelModalClose} reload={reload} /> : null}
+      {groups != undefined ? <GroupModal selectedItems={selected} groups={groups} opened={groupModalOpened} close={groupModalClose} reload={reload} /> : null}
       <DataTable
         // styling
         withTableBorder

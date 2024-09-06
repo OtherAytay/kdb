@@ -8,7 +8,7 @@ import { useDisclosure, useSessionStorage } from "@mantine/hooks"
 import { app } from '@/app/mongo'
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
-import { deseralizeItems } from "@/app/utilities"
+import { deserializeItems } from "@/app/utilities"
 
 export default function Home({ params }: { params: { id: string } }) {
     const { push } = useRouter()
@@ -17,7 +17,7 @@ export default function Home({ params }: { params: { id: string } }) {
         fetchAll()
     }, [])
 
-    const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deseralizeItems  })
+    const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deserializeItems  })
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands", getInitialValueInEffect: true })
     const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields" })
 

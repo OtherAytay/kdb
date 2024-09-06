@@ -1,5 +1,6 @@
+import _ from "lodash";
 import { app } from "../app/mongo";
-import { Brand, Field, Item, Label, LabelCategory } from "./kdb-types";
+import { Brand, Field, Group, Item, Label, LabelCategory } from "./kdb-types";
 
 const ClusterName = 'mongodb-atlas'
 const DBName = 'kink_db'
@@ -8,6 +9,7 @@ const DBName = 'kink_db'
 
 export async function fetchAll() {
     await fetchItems()
+    await fetchGroups()
     await fetchBrands()
     await fetchFields()
     await fetchLabels()
@@ -551,23 +553,96 @@ export async function unassignLabels(labels: Label[], selectedItems: Item[]) {
 //     return false
 // }
 
-// export async function orderTagGroups(tagGroups: TagGroup[]) {
-//     const client = app.currentUser?.mongoClient('Cluster0')
+export async function fetchGroups() {
+    if ("groups" in sessionStorage) { return Promise.reject() }
 
-//     if (client && app.currentUser) {
-//         const customData = client.db('musik_tag').collection("users")
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 
-//         const tagGroupIds = tagGroups.map((t) => t._id)
-//         const updated = await customData.updateOne(
-//             { user_id: app.currentUser.id },
-//             { $set: { tag_group_order: tagGroupIds } }
-//         )
+    if (db) {
+        const groups = db.collection('groups')
 
-//         if (updated.modifiedCount > 0) {
-//             sessionStorage["tagGroups"] = JSON.stringify(tagGroups)
-//         }
+        const allGroups: Item[] = await groups.find()
 
-//         return updated
-//     }
-//     return false
-// }
+        sessionStorage["groups"] = JSON.stringify(allGroups)
+        return allGroups
+    }
+    return Promise.reject()
+}
+
+export async function createGroup(group: Group) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const groups = db.collection("groups")
+
+        const inserted = await groups.insertOne(group)
+
+        if (inserted) {
+            var store = JSON.parse(sessionStorage["groups"])
+            store.push({ _id: inserted.insertedId.toString(), ...group })
+            sessionStorage["groups"] = JSON.stringify(store)
+        }
+        return inserted
+    }
+    return false
+}
+
+export async function assignGroups(groups: string[], selectedItems: Item[]) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const groups_collection = db.collection("groups")
+
+        const itemIds = selectedItems.map((item) => item._id)
+        const groupIds = groups.map((group) => { return {$oid: group}})
+
+        const updated = await groups_collection.updateMany(
+            { "_id": { "$in": groupIds } },
+            { "$addToSet": { "items": { $each: itemIds } } },
+        )
+
+        if (updated.modifiedCount > 0) {
+            // Update groups cache
+            if (sessionStorage["groups"]) {
+                var cachedGroups = JSON.parse(sessionStorage["groups"])
+                for (const group of cachedGroups) {
+                    group.items = _.union(group.items, itemIds)
+                }
+                sessionStorage["groups"] = JSON.stringify(cachedGroups)
+            }
+        }
+
+        return updated
+    }
+    return false
+}
+
+export async function unassignGroups(groups: Group[], selectedItems: Item[]) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const groups_collection = db.collection("groups")
+
+        const itemIds = selectedItems.map((t) => t._id)
+        const groupIds = groups.map((group) => { return {$oid: group._id}})
+
+        const updated = await groups_collection.updateMany(
+            { "_id": { "$in": groupIds } },
+            { "$pull": { "items": { $in: itemIds } } },
+        )
+
+        if (updated.modifiedCount > 0) {
+            // Update groups cache
+            if (sessionStorage["groups"]) {
+                var cachedGroups = JSON.parse(sessionStorage["groups"])
+                for (const group of cachedGroups) {
+                    group.items = _.difference(group.items, itemIds)
+                }
+                sessionStorage["groups"] = JSON.stringify(cachedGroups)
+            }
+        }
+
+        return updated
+    }
+    return false
+}

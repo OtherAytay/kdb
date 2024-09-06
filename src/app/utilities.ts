@@ -9,7 +9,7 @@ export const categoryDisplayName = {
     "gadget": "Gadget"
 }
 
-export function deseralizeItems(localStorageValue: any) {
+export function deserializeItems(localStorageValue: any) {
     let allItems: Item[] = JSON.parse(localStorageValue)
     allItems = allItems.map((item) => {
         let { purchase_date, ...rest } = item

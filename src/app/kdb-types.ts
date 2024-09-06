@@ -10,7 +10,7 @@ export const categoryList: {label: string, value: Category}[] = [
     {label: "Gadget", value: "gadget"}
 ]
 
-export type TableType = "items" | "brands" | "fields" | "labels"
+export type TableType = "items" | "groups" | "brands" | "fields" | "labels"
 
 export const fieldColorOptions = {
     "general": "blue",
@@ -87,4 +87,17 @@ export interface Label {
     color?: MantineColor;
     category?: string;
     exemplar?: string;
+}
+
+export interface ItemOrder {
+    [item_id: string]: number; // lower order items should show at the top
+}
+export interface Group {
+    _id?: string;
+    owner_id: string;
+    name: string;
+    description: string;
+    color: MantineColor;
+    items: string[];
+    order?: ItemOrder[];
 }

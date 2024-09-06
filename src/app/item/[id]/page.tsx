@@ -2,7 +2,7 @@
 import { ConfirmDeleteModal } from "@/app/components/ConfirmDeleteModal"
 import { deleteItems, duplicateItem, fetchAll } from "@/app/kdb"
 import { Brand, Field, Item } from "@/app/kdb-types"
-import { categoryDisplayName, deseralizeItems, displayDate } from "@/app/utilities"
+import { categoryDisplayName, deserializeItems, displayDate } from "@/app/utilities"
 import { Container, Card, AppShell, Group, Button, Image, Title, Text, Anchor, SimpleGrid, Stack, Rating, Center, useComputedColorScheme, Table } from "@mantine/core"
 import { useDisclosure, useSessionStorage } from "@mantine/hooks"
 import { IconCopy, IconPencil, IconTrash } from "@tabler/icons-react"
@@ -20,11 +20,11 @@ const fieldColorOptions = {
 export default function Home({ params }: { params: { id: string } }) {
     const { push } = useRouter();
 
-    const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deseralizeItems })
+    const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deserializeItems })
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands", getInitialValueInEffect: true })
 
     useEffect(() => {
-        fetchAll().then(() => setItems(JSON.parse(sessionStorage["items"])))
+        fetchAll().then(() => setItems(deserializeItems(sessionStorage["items"])))
     }, [])
 
     const item = useMemo(() => items?.filter((i) => i._id == params.id)[0], [items, params])

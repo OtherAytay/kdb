@@ -1,10 +1,10 @@
 'use client'
-import { deseralizeItems } from "@/app/utilities";
+import { deserializeItems } from "@/app/utilities";
 import { Accordion, ActionIcon, AppShell, Autocomplete, Button, Card, Checkbox, CloseButton, Container, Divider, Group, InputVariant, MultiSelect, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Switch, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus } from "@tabler/icons-react";
 import _, { debounce, max, min, uniq } from 'lodash';
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { Brand, Item, Label, LabelCategory, TableType, categoryList } from "@/app/kdb-types";
+import { Brand, Item, Group as GroupType, Label, LabelCategory, TableType, categoryList } from "@/app/kdb-types";
 
 import { DatePickerInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
@@ -17,6 +17,8 @@ import { ItemActions } from "@/app/components/item/ItemActions";
 import { ItemTable } from "@/app/components/item/ItemTable";
 import { LabelTable } from "@/app/components/label/LabelTable";
 import { LabelActions } from "./components/label/LabelActions";
+import { GroupActions } from "./components/group/GroupActions";
+import { GroupGrid } from "./components/group/GroupGrid";
 
 export default function Home() {
   const colorScheme = useComputedColorScheme()
@@ -29,13 +31,15 @@ export default function Home() {
     direction: 'asc',
   })
 
-  const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deseralizeItems })
+  const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deserializeItems })
+  const [groups, setGroups] = useSessionStorage<GroupType[]>({ key: 'groups', getInitialValueInEffect: true })
   const [brands, setBrands] = useSessionStorage<Brand[]>({ key: 'brands', getInitialValueInEffect: true })
   const [labels, setLabels] = useSessionStorage<Label[]>({ key: 'labels', getInitialValueInEffect: true })
   const [labelCategories, setLabelCategories] = useSessionStorage<LabelCategory[]>({ key: 'label_categories', getInitialValueInEffect: true })
 
   function reloadCache() {
-    setItems(deseralizeItems(sessionStorage["items"]))
+    setItems(deserializeItems(sessionStorage["items"]))
+    setGroups(JSON.parse(sessionStorage["groups"]))
     setBrands(JSON.parse(sessionStorage["brands"]))
     setLabels(JSON.parse(sessionStorage["labels"]))
     setLabelCategories(JSON.parse(sessionStorage["label_categories"]))
@@ -45,7 +49,7 @@ export default function Home() {
     fetchAll().then(() => {
       reloadCache()
     })
-  }, [setItems, setBrands, setLabels, setLabelCategories])
+  }, [setItems, setGroups, setBrands, setLabels, setLabelCategories])
 
   const [selected, setSelected] = useState([])
   useEffect(() => setSelected([]), [table])
@@ -53,6 +57,7 @@ export default function Home() {
   const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
   const [deleteLoading, deleteLoadingHandlers] = useDisclosure(false)
   const [labelModalOpened, labelModalHandlers] = useDisclosure(false);
+  const [groupModalOpened, groupModalHandlers] = useDisclosure(false);
 
   const collapseContext: CollapseContext | null = useContext(PageContext)
   useEffect(() => {
@@ -114,15 +119,21 @@ export default function Home() {
           view={view} setView={setView} selected={selected}
           collapseContext={collapseContext} deleteLoading={deleteLoading}
           openDeleteModal={confirmDeleteHandlers.open} openLabelModal={labelModalHandlers.open}
+          openGroupModal={groupModalHandlers.open}
         />
       )
       tableDisplay = (
         <ItemTable
-          items={filteredItems} brands={brands} labels={labels} labelCategories={labelCategories}
+          items={filteredItems} groups={groups} brands={brands} labels={labels} labelCategories={labelCategories}
           labelModalOpened={labelModalOpened} labelModalClose={labelModalHandlers.close}
+          groupModalOpened={groupModalOpened} groupModalClose={groupModalHandlers.close}
           selected={selected} setSelected={setSelected}
           sort={sort} setSort={setSort} reload={reloadCache} />
       );
+      break;
+    case "groups":
+      actionDisplay = <GroupActions groups={groups} setGroups={setGroups} />
+      tableDisplay = <GroupGrid groups={groups} setGroups={setGroups} items={items}/>;
       break;
     case "brands": tableDisplay = null; break;
     case "fields": tableDisplay = null; break;
@@ -162,6 +173,7 @@ export default function Home() {
                 mx="xl"
                 data={[
                   { label: "Items", value: "items" },
+                  { label: "Groups", value: "groups" },
                   { label: "Brands", value: "brands", disabled: true },
                   { label: "Fields", value: "fields", disabled: true },
                   { label: "Labels", value: "labels" }
@@ -247,7 +259,7 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
   const brandNames = useMemo(() => uniq(brands?.map((b: Brand) => b.name)), [brands])
 
   // Tag Data Preprocessing
-  const ungroupedLabels = useMemo(() => { return labels ? { group: "Ungrouped", items: labels.filter((label) => label.category == null).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } : {group: "Ungrouped", items: []}}, [labels])
+  const ungroupedLabels = useMemo(() => { return labels ? { group: "Ungrouped", items: labels.filter((label) => label.category == null).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } : { group: "Ungrouped", items: [] } }, [labels])
   const groupedLabels = useMemo(() => { return labels && labelCategories ? labelCategories.map((tagGroup) => { return { group: tagGroup.name, items: labels?.filter((label) => label.category == tagGroup._id).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } }) : [] }, [labels, labelCategories])
 
   // Form management
@@ -412,7 +424,7 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
                   searchable data={[ungroupedLabels, ...groupedLabels]}
                   comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
                   {...filterForm.getInputProps('labels')}
-                  rightSection={<Switch size="md" ml="md" onLabel="All" offLabel="Any" {...filterForm.getInputProps('labels_any_all')}/>}
+                  rightSection={<Switch size="md" ml="md" onLabel="All" offLabel="Any" {...filterForm.getInputProps('labels_any_all')} />}
                   rightSectionWidth="auto"
                   rightSectionPointerEvents="all"
                 />
@@ -761,7 +773,7 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
 
       // Member filter
     } else if ("options" in filter) {
-      if (filter.options.length <= 0) { 
+      if (filter.options.length <= 0) {
         continue
       } else {
         if (typeof item_val == "object") { // array
