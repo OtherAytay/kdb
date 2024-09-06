@@ -587,6 +587,23 @@ export async function createGroup(group: Group) {
     return false
 }
 
+export async function deleteGroup(group: Group) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const groups = db.collection('groups')
+        const deleted = await groups.deleteOne({ _id: {$oid: group._id} })
+
+        if (deleted.deletedCount > 0) {
+            let store = JSON.parse(sessionStorage["groups"])
+            store = store.filter((g: Group) => g._id != group._id)
+            sessionStorage["groups"] = JSON.stringify(store)
+        }
+        return deleted
+    }
+    return Promise.reject()
+}
+
 export async function assignGroups(groups: string[], selectedItems: Item[]) {
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 

@@ -1,5 +1,5 @@
 import { Group as GroupType } from "@/app/kdb-types";
-import { Group, Button, ActionIcon, Tooltip, Modal } from "@mantine/core";
+import { Group, Button, ActionIcon, Tooltip, Modal, TextInput } from "@mantine/core";
 import { IconTableMinus, IconTablePlus, IconPlus } from "@tabler/icons-react";
 import { useDisclosure } from "@mantine/hooks";
 import { GroupForm } from "./GroupForm";
@@ -16,6 +16,7 @@ export function GroupActions({ groups, setGroups }:
       />
       <Group grow preventGrowOverflow={false}>
         <Group>
+          
         </Group>
         <Group flex="0">
           <Button onClick={createModalHandlers.open} leftSection={<IconPlus />}>Create</Button>

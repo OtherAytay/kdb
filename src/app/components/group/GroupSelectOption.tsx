@@ -1,9 +1,10 @@
+import { Group as GroupType } from "@/app/kdb-types"
 import { MultiSelectProps, Stack, Group, ThemeIcon, Text } from "@mantine/core"
 import { IconTag } from "@tabler/icons-react"
 
 export function GroupSelectOption(groupData: any, userSettings?: any) {
     const renderGroupSelectOption: MultiSelectProps['renderOption'] = ({ option }) => {
-        const data = groupData[option.value]
+        const data: GroupType = groupData[option.value]
         let groupDetails = null
         if (userSettings && userSettings.label_select_render == "Compact") {
             groupDetails = (
@@ -20,7 +21,7 @@ export function GroupSelectOption(groupData: any, userSettings?: any) {
 
         return (
             <Group wrap="nowrap">
-                <ThemeIcon variant="transparent" color={data.default_color}><IconTag /></ThemeIcon>
+                <ThemeIcon variant="transparent" color={data.color}><IconTag /></ThemeIcon>
                 {groupDetails}
             </Group>
         )

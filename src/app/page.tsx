@@ -27,7 +27,7 @@ export default function Home() {
   const [view, setView] = useState("list");
 
   const [sort, setSort] = useState({
-    columnAccessor: 'id',
+    columnAccessor: 'purchase_date',
     direction: 'asc',
   })
 
@@ -101,12 +101,10 @@ export default function Home() {
     })
   ), [items, brands, filters])
 
-  const [expandedGroups, setExpandedGroups] = useState<(string | null)[]>([])
-  function expandAll() {
-    const labelGroupIds = labelCategories.map((lc) => lc._id as string)
-    setExpandedGroups([null, ...labelGroupIds])
-  }
-
+  const labelGroups = labelCategories ? labelCategories.map((lc) => lc._id as string) : []
+  const allLabelGroups = [null, ...labelGroups]
+  const [expandedGroups, setExpandedGroups] = useState<(string | null)[]>(allLabelGroups)
+  function expandAll() { setExpandedGroups(allLabelGroups) }
   function collapseAll() { setExpandedGroups([]) }
 
   // Table dispatch
@@ -324,7 +322,6 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
 
       let storedFilters = sessionStorage["filters"] ? JSON.parse(sessionStorage["filters"]) : {}
       let storedPurchaseDate = storedFilters && storedFilters.purchase_date ? [new Date(storedFilters.purchase_date[0]), new Date(storedFilters.purchase_date[1])] : null
-      console.log(storedFilters)
 
       filterForm.setValues({
         name: storedFilters.name || "",
