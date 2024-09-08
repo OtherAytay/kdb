@@ -587,6 +587,37 @@ export async function createGroup(group: Group) {
     return false
 }
 
+export async function editGroup(group: Group) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db && app.currentUser) {
+        const groups = db.collection("groups")
+
+        const updated = await groups.updateOne(
+            { _id: { $oid: group._id } },
+            {
+                $set: {
+                    name: group.name,
+                    description: group.description,
+                    color: group.color,
+                }
+            }
+        )
+
+        if (updated.modifiedCount > 0) {
+            let store = JSON.parse(sessionStorage["groups"])
+            store.forEach((g: Group, idx: number) => {
+                if (g._id == group._id) {
+                    store[idx] = group
+                }
+            })
+            sessionStorage["groups"] = JSON.stringify(store)
+        }
+        return updated
+    }
+    return false
+}
+
 export async function deleteGroup(group: Group) {
     const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
 

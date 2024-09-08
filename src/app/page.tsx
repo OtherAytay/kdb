@@ -37,6 +37,21 @@ export default function Home() {
   const [labels, setLabels] = useSessionStorage<Label[]>({ key: 'labels', getInitialValueInEffect: true })
   const [labelCategories, setLabelCategories] = useSessionStorage<LabelCategory[]>({ key: 'label_categories', getInitialValueInEffect: true })
 
+  const groupMapping = useMemo(() => {
+    if (!items || !groups) { return {}}
+    let map: any = {} 
+    items.forEach((item: Item) => {
+      let itemGroups: string[] = []
+      groups.forEach((group: GroupType) => {
+        if (group.items.includes(item._id as string)) {
+          itemGroups.push(group._id as string)
+        }
+      })
+      map[item._id as string] = itemGroups
+    })
+    return map
+  }, [items, groups])
+
   function reloadCache() {
     setItems(deserializeItems(sessionStorage["items"]))
     setGroups(JSON.parse(sessionStorage["groups"]))
@@ -97,7 +112,8 @@ export default function Home() {
   const filteredItems = useMemo(() => (
     items?.filter((item: Item) => {
       let brand = brands?.filter((b: Brand) => b._id == item.brand_id)[0]
-      return applyFilters(item, brand, filters)
+      let group = groups?.filter((g: GroupType) => g.items.includes(item._id as string)).map((g) => g._id)
+      return applyFilters(item, brand, groupMapping, filters)
     })
   ), [items, brands, filters])
 
@@ -157,7 +173,7 @@ export default function Home() {
 
   return (
     <>
-      <FilterPanel items={items} brands={brands} labels={labels} labelCategories={labelCategories} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
+      <FilterPanel items={items} groups={groups} brands={brands} labels={labels} labelCategories={labelCategories} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
       <AnalyticsPanel items={filteredItems} visible={collapseContext?.analyticsOpened} hide={collapseContext?.toggleAnalytics} />
       <AppShell.Main mt="md">
         <Container fluid>
@@ -229,7 +245,7 @@ function AnalyticsPanel({ items, visible, hide }: { items: Item[], visible: bool
   )
 }
 
-function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide }: { items: Item[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], setFilters: any, hide: any }) {
+function FilterPanel({ items, groups, brands, labels, labelCategories, setFilters, hide }: { items: Item[], groups: GroupType[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], setFilters: any, hide: any }) {
   const allFilterGroups = ["general", "purchase", "specifications"]
   const [openFilterGroups, setOpenFilterGroups] = useState<string[]>(allFilterGroups)
   const [continuousFilter, setContinuousFilter] = useSessionStorage({ key: "continuous_filter", defaultValue: false })
@@ -256,9 +272,12 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
   const userSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_size).filter((i) => i)) as string[], [items])
   const brandNames = useMemo(() => uniq(brands?.map((b: Brand) => b.name)), [brands])
 
-  // Tag Data Preprocessing
+  // Label Data Preprocessing
   const ungroupedLabels = useMemo(() => { return labels ? { group: "Ungrouped", items: labels.filter((label) => label.category == null).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } : { group: "Ungrouped", items: [] } }, [labels])
   const groupedLabels = useMemo(() => { return labels && labelCategories ? labelCategories.map((tagGroup) => { return { group: tagGroup.name, items: labels?.filter((label) => label.category == tagGroup._id).map((label) => { return { label: label.name, value: (label._id as string).toString() } }) } }) : [] }, [labels, labelCategories])
+
+  // Group Data Preprocessing
+  const groupData = useMemo(() => { return groups ? groups.map((group) => {return {label: group.name, value: group._id as string}}) : []}, [groups])
 
   // Form management
   const filterForm = useForm({
@@ -268,6 +287,8 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
       brand: "",
       labels: [],
       labels_any_all: false,
+      groups: [],
+      groups_any_all: false,
       description: "",
       rating: [1, 5],
       rating_note: "",
@@ -284,6 +305,7 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
       category: { options: values.category },
       brand: { keyword: values.brand },
       labels: { options: values.labels, any_all: values.labels_any_all },
+      groups: { options: values.groups, any_all: values.groups_any_all },
       description: { keyword: values.description },
       rating: [{ operation: "geq", value: values.rating[0] }, { operation: "leq", value: values.rating[1] }],
       rating_note: { keyword: values.rating_note },
@@ -307,6 +329,8 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
         brand: "",
         labels: [],
         labels_any_all: false,
+        groups: [],
+        groups_any_all: false,
         description: "",
         rating: [1, 5],
         rating_note: "",
@@ -329,6 +353,8 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
         brand: storedFilters.brand || "",
         labels: storedFilters.labels || [],
         labels_any_all: storedFilters.labels_any_all,
+        groups: storedFilters.groups || [],
+        groups_any_all: storedFilters.groups_any_all,
         description: storedFilters.description || "",
         rating: storedFilters.rating || [1, 5],
         rating_note: storedFilters.rating_note || "",
@@ -417,11 +443,24 @@ function FilterPanel({ items, brands, labels, labelCategories, setFilters, hide 
                   variant="filled"
                   label="Labels"
                   labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
-                  placeholder="Labels"
+                  placeholder="Lingerie"
                   searchable data={[ungroupedLabels, ...groupedLabels]}
                   comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
                   {...filterForm.getInputProps('labels')}
                   rightSection={<Switch size="md" ml="md" onLabel="All" offLabel="Any" {...filterForm.getInputProps('labels_any_all')} />}
+                  rightSectionWidth="auto"
+                  rightSectionPointerEvents="all"
+                />
+                {/* Label */}
+                <MultiSelect
+                  variant="filled"
+                  label="Groups"
+                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  placeholder="Favorite Outfit"
+                  searchable data={groupData}
+                  comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
+                  {...filterForm.getInputProps('groups')}
+                  rightSection={<Switch size="md" ml="md" onLabel="All" offLabel="Any" {...filterForm.getInputProps('groups_any_all')} />}
                   rightSectionWidth="auto"
                   rightSectionPointerEvents="all"
                 />
@@ -717,7 +756,7 @@ interface MemberFilter {
   any_all?: boolean
 }
 
-function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
+function applyFilters(item: Item, brand: Brand, groupMapping: any, filters: FilterSet) {
   var pass = true
   for (const [attribute, filter] of Object.entries(filters)) {
     let item_val = null
@@ -733,11 +772,13 @@ function applyFilters(item: Item, brand: Brand, filters: FilterSet) {
       } else {
         item_val = ""
       }
+    } else if (attribute == "groups") {
+      item_val = groupMapping ? groupMapping[item._id as string] : []
     } else {
       item_val = item[attribute as keyof Item]
     }
 
-    const omitEmpty = ["brand", "description", "user_size", "user_color", "manufacturer_size", "manufacturer_color", "labels"]
+    const omitEmpty = ["brand", "description", "user_size", "user_color", "manufacturer_size", "manufacturer_color", "labels", "groups"]
     if (item_val == undefined || item_val == null) { continue }
     if (item_val == "" && !omitEmpty.includes(attribute)) { continue }
     if (typeof item_val == "object" && (item_val as string[]).length == 0 && !omitEmpty.includes(attribute)) { continue }
