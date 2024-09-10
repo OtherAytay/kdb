@@ -3,7 +3,7 @@ import { ActionIcon, Autocomplete, Button, Card, Center, Checkbox, Fieldset, Gro
 import { DateInput } from "@mantine/dates";
 import { UseFormReturnType, useForm } from "@mantine/form";
 import { useDisclosure, useSessionStorage } from "@mantine/hooks";
-import { IconBrowser, IconCurrencyDollar, IconPhoto, IconPlus, IconShoppingCartOff, IconShoppingCartStar } from "@tabler/icons-react";
+import { IconBrowser, IconCalendarPin, IconCurrencyDollar, IconPhoto, IconPlus, IconShoppingCartOff, IconShoppingCartStar } from "@tabler/icons-react";
 import { uniq } from "lodash";
 import { useEffect, useMemo } from "react";
 import { createBrand, createField } from "../kdb";
@@ -45,6 +45,10 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
     const manufacturerSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_size).filter((i) => i)) as string[], [items])
     const userSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_size).filter((i) => i)) as string[], [items])
 
+    function selectToday() {
+        itemForm.setValues({'purchase_date': new Date()})
+    }
+
     const [wishlisted, wishlistHandlers] = useDisclosure(false)
     useEffect(() => itemForm.values.wishlist != undefined ? wishlistHandlers.open() : wishlistHandlers.close(), [itemForm.values.wishlist])
     let dateOrWish = null
@@ -64,8 +68,14 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
             <DateInput
                 label="Purchase Date"
                 disabled={wishlisted}
+                highlightToday
                 firstDayOfWeek={0}
                 {...itemForm.getInputProps('purchase_date')}
+                rightSection={
+                    <Tooltip label="Today">
+                        <ActionIcon variant="subtle" onClick={selectToday}><IconCalendarPin /></ActionIcon>
+                    </Tooltip>
+                }
             />
         )
     }
