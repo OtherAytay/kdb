@@ -99,7 +99,7 @@ export default function Home() {
     deleteLoadingHandlers.open()
     if (table == "items") {
       deleteItems(selected).then(() => {
-        setItems(JSON.parse(sessionStorage["items"]))
+        setItems(deserializeItems(sessionStorage["items"]))
         confirmDeleteHandlers.close()
         deleteLoadingHandlers.close()
       })
