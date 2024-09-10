@@ -8,7 +8,7 @@ import { Brand, Item, Group as GroupType, Label, LabelCategory, TableType, categ
 
 import { DatePickerInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
-import { useDebouncedState, useDisclosure, useSessionStorage } from "@mantine/hooks";
+import { useDebouncedState, useDisclosure, useLocalStorage, useSessionStorage } from "@mantine/hooks";
 import { ConfirmDeleteModal } from "@/app/components/ConfirmDeleteModal";
 import { CategoryCountDistribution, CategorySpendingDistribution, CumulativeCount, CumulativeSpending, MonthlyCount, MonthlySpending } from "@/app/components/analytics";
 import { deleteItems, fetchAll } from "@/app/kdb";
@@ -26,9 +26,9 @@ export default function Home() {
   const [table, setTable] = useState<TableType>("items");
   const [view, setView] = useState("list");
 
-  const [sort, setSort] = useState({
-    columnAccessor: 'purchase_date',
-    direction: 'asc',
+  const [sort, setSort] = useLocalStorage({
+    key: 'items-sort',
+    defaultValue: { columnAccessor: 'purchase_date', direction: 'asc' }
   })
 
   const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deserializeItems })
