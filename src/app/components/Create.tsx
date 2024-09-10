@@ -5,7 +5,7 @@ import { UseFormReturnType, useForm } from "@mantine/form";
 import { useDisclosure, useSessionStorage } from "@mantine/hooks";
 import { IconBrowser, IconCalendarPin, IconCurrencyDollar, IconPhoto, IconPlus, IconShoppingCartOff, IconShoppingCartStar } from "@tabler/icons-react";
 import { uniq } from "lodash";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createBrand, createField } from "../kdb";
 import { Brand, Category, Field, FieldType, Item, categoryList, fieldColorOptions } from "../kdb-types";
 import { ClearableRating } from "./ClearableRating";
@@ -33,7 +33,7 @@ export interface ItemFormType {
 
 type SelectOrCategory = "select" | Category
 
-export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModal }: { itemForm: UseFormReturnType<ItemFormType>, category: SelectOrCategory, setCategory: any, openBrandModal: any }) {
+export function GeneralInfoCard({ itemForm, category, setCategory, wishlisted, wishlistHandlers, openBrandModal }: { itemForm: UseFormReturnType<ItemFormType>, category: SelectOrCategory, setCategory: any, wishlisted: boolean, wishlistHandlers: any, openBrandModal: any }) {
     const colorScheme = useComputedColorScheme()
 
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands" })
@@ -49,8 +49,6 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
         itemForm.setValues({'purchase_date': new Date()})
     }
 
-    const [wishlisted, wishlistHandlers] = useDisclosure(false)
-    useEffect(() => itemForm.values.wishlist != undefined ? wishlistHandlers.open() : wishlistHandlers.close(), [itemForm.values.wishlist])
     let dateOrWish = null
     if (wishlisted) {
         dateOrWish = (

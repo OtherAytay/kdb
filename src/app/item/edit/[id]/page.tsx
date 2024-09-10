@@ -36,9 +36,12 @@ export default function Home({ params }: { params: { id: string } }) {
         }
     })
 
+    const [wishlisted, wishlistHandlers] = useDisclosure(false)
+
     useEffect(() => {
         if (item) {
             setCategory(item.category)
+            if (item.wishlist) { wishlistHandlers.open()}
         }
     }, [item])
 
@@ -55,7 +58,7 @@ export default function Home({ params }: { params: { id: string } }) {
                 image: item.image,
                 price: item.price,
                 purchase_date: item.purchase_date ? new Date(item.purchase_date as Date) : new Date(),
-                wishlist: item.wishlist,
+                wishlist: item.wishlist || 1,
                 description: item.description,
                 rating: item.rating,
                 rating_note: item.rating_note,
@@ -76,10 +79,12 @@ export default function Home({ params }: { params: { id: string } }) {
         if (app.currentUser) {
             const { features, wishlist, purchase_date, ...rest } = values
             const updatedItem: Item = { ...rest, category: category, owner_id: app.currentUser.id, labels: [] }
-            if (wishlist) { 
+            if (wishlisted) { 
                 updatedItem.wishlist = wishlist
+                updatedItem.purchase_date = undefined
             } else {
                 updatedItem.purchase_date = purchase_date
+                updatedItem.wishlist = undefined
             }
 
             features.forEach((feature: string) => updatedItem[`feature_${feature}`] = true)
@@ -106,7 +111,7 @@ export default function Home({ params }: { params: { id: string } }) {
         <AppShell.Main my="md">
             <Container>
                 <form onSubmit={itemForm.onSubmit(submit)}>
-                    <GeneralInfoCard itemForm={itemForm} category={category} setCategory={setCategory} openBrandModal={brandModalHandlers.open} />
+                    <GeneralInfoCard itemForm={itemForm} category={category} setCategory={setCategory} wishlisted={wishlisted} wishlistHandlers={wishlistHandlers} openBrandModal={brandModalHandlers.open} />
                     <SimpleGrid cols={{ base: 1, sm: 3 }} mt="md">
                         <PropertiesCard itemForm={itemForm} selectedCategory={category} openFieldModal={openFieldModal} />
                         <FeaturesCard itemForm={itemForm} selectedCategory={category} openFieldModal={openFieldModal} />
