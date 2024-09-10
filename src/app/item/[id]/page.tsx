@@ -6,7 +6,6 @@ import { categoryDisplayName, deserializeItems, displayDate } from "@/app/utilit
 import { Container, Card, AppShell, Group, Button, Image, Title, Text, Anchor, SimpleGrid, Stack, Rating, Center, useComputedColorScheme, Table } from "@mantine/core"
 import { useDisclosure, useSessionStorage } from "@mantine/hooks"
 import { IconCopy, IconPencil, IconTrash } from "@tabler/icons-react"
-import { count } from "console"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo } from "react"
 
@@ -99,7 +98,7 @@ function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
 
         purchase = (
             <Card.Section withBorder inheritPadding p="xs">
-                <Text ta="center">{item.wishlist ? <Text span c="yellow">Wishlisted</Text> : "Purchased"} {purchaseDate} {price}</Text>
+                <Text ta="center">{item.wishlist ? <Text span c="yellow">Wishlisted (Priority {item.wishlist})</Text> : "Purchased"} {purchaseDate} {price}</Text>
             </Card.Section>
         )
     }
