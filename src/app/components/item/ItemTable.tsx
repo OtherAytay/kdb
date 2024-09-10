@@ -16,7 +16,7 @@ export function ItemTable({ items, groups, brands, labels, labelCategories, labe
       selected: Item[], setSelected: any, sort: any, setSort: any, reload: any 
 }) {
   const colorScheme = useComputedColorScheme()
-  const sortedItems = useMemo(() => sort.direction == "asc" ? _.sortBy(items, sort.columnAccessor) : _.sortBy(items, sort.columnAccessor).toReversed(), [items, sort])
+  const sortedItems = useMemo(() => sort.direction == "asc" ? _.sortBy(items, sort.columnAccessor, 'wishlist') : _.sortBy(items, sort.columnAccessor, 'wishlist').toReversed(), [items, sort])
 
   const [bodyRef] = useAutoAnimate<HTMLTableSectionElement>();
   const { effectiveColumns } = useDataTableColumns<Item>({
@@ -104,7 +104,7 @@ export function ItemTable({ items, groups, brands, labels, labelCategories, labe
         accessor: 'purchase_date', resizable: true, draggable: true, toggleable: true, sortable: true,
         render: ({ purchase_date, wishlist }) =>
           purchase_date ? <Text>{displayDate(purchase_date)}</Text>
-            : wishlist ? <Center><Badge size="lg" color="yellow.5" radius="sm"><IconShoppingCartStar size={16} /> Wishlisted</Badge></Center>
+            : wishlist != undefined && wishlist ? <Center><Badge size="lg" color="yellow.5" radius="sm" leftSection={<IconShoppingCartStar size={16} />}>{wishlist} - Wishlisted</Badge></Center>
               : null,
         footer:
           <Tooltip label={`Average Age: ${mean(items?.filter((i: Item) => i.purchase_date).map((i: Item) => i.purchase_date ? ((new Date()).getTime() - (new Date(i.purchase_date)).getTime()) / 86400000 : null)).toFixed(2)} Days, Median Age: ${median(items?.filter((i: Item) => i.purchase_date).map((i: Item) => i.purchase_date ? ((new Date()).getTime() - (new Date(i.purchase_date)).getTime()) / 86400000 : null)).toFixed(2)} Days`}>

@@ -2,7 +2,7 @@ import { app } from "@/app/mongo";
 import { ActionIcon, Autocomplete, Button, Card, Center, Checkbox, Fieldset, Group, Modal, NumberInput, Rating, ScrollArea, SegmentedControl, Select, SimpleGrid, Stack, Switch, TagsInput, Text, TextInput, Textarea, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { UseFormReturnType, useForm } from "@mantine/form";
-import { useSessionStorage } from "@mantine/hooks";
+import { useDisclosure, useSessionStorage } from "@mantine/hooks";
 import { IconBrowser, IconCurrencyDollar, IconPhoto, IconPlus, IconShoppingCartOff, IconShoppingCartStar } from "@tabler/icons-react";
 import { uniq } from "lodash";
 import { useEffect, useMemo } from "react";
@@ -18,7 +18,7 @@ export interface ItemFormType {
     image: string,
     price: number | undefined,
     purchase_date: Date,
-    wishlist: boolean,
+    wishlist: number,
     description: string,
     rating: number,
     rating_note: string,
@@ -39,11 +39,36 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands" })
     const generalInfoColor = fieldColorOptions["general"]
 
-    const [items, setItems] = useSessionStorage<Item[]>({ key: "items", deserialize: deserializeItems  })
+    const [items, setItems] = useSessionStorage<Item[]>({ key: "items", deserialize: deserializeItems })
     const manufacturerColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_color).filter((i) => i)) as string[], [items])
     const userColors: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_color).filter((i) => i)) as string[], [items])
     const manufacturerSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.manufacturer_size).filter((i) => i)) as string[], [items])
     const userSizes: string[] = useMemo(() => uniq(items?.map((i: Item) => i.user_size).filter((i) => i)) as string[], [items])
+
+    const [wishlisted, wishlistHandlers] = useDisclosure(false)
+    useEffect(() => itemForm.values.wishlist != undefined ? wishlistHandlers.open() : wishlistHandlers.close(), [itemForm.values.wishlist])
+    let dateOrWish = null
+    if (wishlisted) {
+        dateOrWish = (
+            <NumberInput
+                label="Wishlist Priority"
+                placeholder="5"
+                allowDecimal={false}
+                allowNegative={false}
+                min={1}
+                {...itemForm.getInputProps('wishlist')}
+            />
+        )
+    } else {
+        dateOrWish = (
+            <DateInput
+                label="Purchase Date"
+                disabled={wishlisted}
+                firstDayOfWeek={0}
+                {...itemForm.getInputProps('purchase_date')}
+            />
+        )
+    }
 
     return (
 
@@ -152,14 +177,9 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                             hideControls
                             {...itemForm.getInputProps('price')}
                         />
-                        {/* Purchase Date */}
+                        {/* Purchase Date / Wishlist */}
                         <Group grow preventGrowOverflow={false} align="end">
-                            <DateInput
-                                label="Purchase Date"
-                                disabled={itemForm.values.wishlist}
-                                firstDayOfWeek={0}
-                                {...itemForm.getInputProps('purchase_date')}
-                            />
+                            {dateOrWish}
                             <Tooltip label="Wishlist" refProp="rootRef">
                                 <Switch
                                     flex="0"
@@ -168,8 +188,8 @@ export function GeneralInfoCard({ itemForm, category, setCategory, openBrandModa
                                     color={generalInfoColor}
                                     onLabel={<IconShoppingCartStar />}
                                     offLabel={<IconShoppingCartOff />}
-                                    checked={itemForm.values.wishlist}
-                                    {...itemForm.getInputProps('wishlist')}
+                                    checked={wishlisted}
+                                    onChange={wishlistHandlers.toggle}
                                 />
                             </Tooltip>
                         </Group>

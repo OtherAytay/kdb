@@ -31,7 +31,7 @@ export interface Item {
     image?: string;
     price?: number;
     purchase_date?: Date;
-    wishlist?: boolean;
+    wishlist?: number;
     description?: string;
     currency?: string;
     rating?: number;

@@ -47,7 +47,7 @@ export default function Home() {
                 image: "",
                 price: undefined,
                 purchase_date: new Date(),
-                wishlist: false,
+                wishlist: undefined,
                 description: "",
                 rating: 0,
                 rating_note: "",
@@ -69,7 +69,7 @@ export default function Home() {
             const {features, wishlist, purchase_date, ...rest} = values
             const item: Item = {...rest, category: category as Category, owner_id: app.currentUser.id, labels: [] }
             if (wishlist) { 
-                item.wishlist = true
+                item.wishlist = wishlist
             } else {
                 item.purchase_date = purchase_date
             }

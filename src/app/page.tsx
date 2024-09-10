@@ -390,6 +390,8 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
     setHydrated(true)
   }, [])
 
+  console.log(filterForm.getInputProps('labels_any_all'))
+
   if (!hydrated) { return }
   return (
     <AppShell.Navbar p="sm">
