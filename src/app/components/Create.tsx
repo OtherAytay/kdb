@@ -31,7 +31,7 @@ export interface ItemFormType {
     [dimension: `dimension_${string}`]: number;
 }
 
-type SelectOrCategory = "select" | Category
+export type SelectOrCategory = "select" | Category
 
 export function GeneralInfoCard({ itemForm, category, setCategory, wishlisted, wishlistHandlers, openBrandModal }: { itemForm: UseFormReturnType<ItemFormType>, category: SelectOrCategory, setCategory: any, wishlisted: boolean, wishlistHandlers: any, openBrandModal: any }) {
     const colorScheme = useComputedColorScheme()

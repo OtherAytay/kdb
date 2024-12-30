@@ -9,7 +9,7 @@ import { createBrand, createField, createItem, fetchAll } from "@/app/kdb";
 import { Brand, Category, Field, FieldType, Item } from "@/app/kdb-types";
 import { UseFormReturnType, useForm } from "@mantine/form";
 import { app } from "@/app/mongo";
-import { GeneralInfoCard, PropertiesCard, FeaturesCard, DimensionsCard, CreateBrandModal, CreateFieldModal, ItemFormType } from "@/app/components/Create";
+import { GeneralInfoCard, PropertiesCard, FeaturesCard, DimensionsCard, CreateBrandModal, CreateFieldModal, ItemFormType, SelectOrCategory } from "@/app/components/Create";
 
 export default function Home() {
     const { push } = useRouter()
@@ -20,7 +20,8 @@ export default function Home() {
         }
     })
 
-    const [category, setCategory] = useState<Category | "select">("select")
+    const [category, setCategory] = useState<SelectOrCategory>("select")
+    const [wishlisted, wishlistHandlers] = useDisclosure(false)
 
     useEffect(() => {
         fetchAll()
@@ -97,7 +98,7 @@ export default function Home() {
         <AppShell.Main my="md">
             <Container>
                 <form onSubmit={itemForm.onSubmit(submit)}>
-                    <GeneralInfoCard itemForm={itemForm} category={category} setCategory={setCategory} openBrandModal={brandModalHandlers.open} />
+                    <GeneralInfoCard itemForm={itemForm} category={category} setCategory={setCategory} wishlisted={wishlisted} wishlistHandlers={wishlistHandlers} openBrandModal={brandModalHandlers.open} />
                     <SimpleGrid cols={{ base: 1, sm: 3 }} mt="md">
                         <PropertiesCard itemForm={itemForm} selectedCategory={category} openFieldModal={openFieldModal} />
                         <FeaturesCard itemForm={itemForm} selectedCategory={category} openFieldModal={openFieldModal} />
