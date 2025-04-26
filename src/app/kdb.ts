@@ -449,7 +449,7 @@ export async function unassignLabels(labels: Label[], selectedItems: Item[]) {
         const labelIds = labels.map((t) => t._id)
 
         const updated = await items.updateMany(
-            { "_id": { "$in": itemIds } },
+            { "_id": { "$in": itemIds.map((id) => { return { $oid: id } }) } },
             { "$pull": { "labels": { $in: labelIds } } },
         )
 
