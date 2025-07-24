@@ -36,3 +36,15 @@ export async function assignCatalogItem(id: string, catalogItem: CatalogItem, it
     }
     return Promise.reject()
 }
+
+export async function unassignCatalogItem(id: string, catalogItem: CatalogItem) {
+    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+
+    if (db) {
+        const catalog = db.collection('catalog')
+        
+        const updated = await catalog.updateOne({ _id: { $oid: id } }, {$unset: {[catalogItem]: null}})
+        return updated
+    }
+    return Promise.reject()
+}

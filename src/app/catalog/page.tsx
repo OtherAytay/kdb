@@ -1,11 +1,11 @@
 'use client'
 import { ActionIcon, Anchor, AppShell, Avatar, Button, Card, Container, Divider, Flex, Grid, Group, HoverCard, Popover, Select, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { CatalogGroup, CatalogItem, CatalogItemDetail, CatalogGroups, CatalogItems, CatalogItemFlat, CatalogAssignment } from "./catalog-items";
-import { IconArrowRight, IconArrowUp, IconHanger, IconStarFilled } from "@tabler/icons-react";
+import { IconArrowRight, IconArrowUp, IconHanger, IconShoppingCartStar, IconStar, IconStarFilled, IconTrash } from "@tabler/icons-react";
 import { useSessionStorage } from "@mantine/hooks";
 import { useEffect, useState } from "react";
-import { assignCatalogItem } from "./catalog";
-import { categoryDisplayName, deserializeItems } from "../utilities";
+import { assignCatalogItem, unassignCatalogItem } from "./catalog";
+import { deserializeItems } from "../utilities";
 import { Brand, Item } from "../kdb-types";
 import { GeneralInfoCard } from "../components/item/GeneralInfoCard";
 import { fetchAll } from "../kdb";
@@ -19,14 +19,20 @@ export default function Home({ params }: { params: { id: string } }) {
 
   useEffect(() => {
     fetchAll()
+    let Masonry = require('masonry-layout')
+    let msnry = new Masonry('.grid', {
+      itemSelector: '.grid-item',
+      percentPosition: true,
+      horizontalOrder: true
+    })
   }, [])
 
   return (
     <AppShell.Main mt='md'>
       <Container size='xl'>
-        <Grid>
+        <Grid id='masonry_grid' className="grid">
           {Object.keys(CatalogGroups).map((group, idx) => (
-            <Grid.Col key={idx} span={4}>
+            <Grid.Col key={idx} w='33%' className='grid-item'>
               <CatalogGroupDisplay group={group as CatalogGroup} catalog={catalog} setCatalog={setCatalog} items={items} brands={brands} catalogItems={CatalogItemsFlat.filter((item) => item.groups.includes(group))} />
             </Grid.Col>
           ))}
@@ -42,7 +48,7 @@ function CatalogGroupDisplay({ group, catalog, setCatalog, catalogItems, items, 
   const catalogItemsSorted = catalogItems.sort((a, b) => b.priority - a.priority)
 
   return (
-    <Card withBorder p='md' pb='xl'>
+    <Card shadow="xl" p='md' pb='xl'>
       <Card.Section><Title fz='h3' ta='center' my='sm' c='pink'>{group}</Title></Card.Section>
       <Card.Section inheritPadding>
         <Stack>
@@ -80,6 +86,14 @@ function CatalogItemDisplay({ catalogItem, items, brands, catalog, setCatalog }:
     })
   }
 
+  function unassignItem() {
+    unassignCatalogItem(catalog._id as string, catalogItem.name).then(() => {
+      let newCatalog = structuredClone(catalog)
+      delete newCatalog[catalogItem.name]
+      setCatalog(newCatalog)
+    })
+  }
+
   let itemPriority = <ThemeIcon size='lg' variant='light' color='violet'><IconArrowUp size={14} /><Text ms={2}>{catalogItem.priority}</Text></ThemeIcon>
   let itemBudget = <ThemeIcon size='lg' variant='light' color='orange'><Text>${catalogItem.budget}</Text></ThemeIcon>
   let itemButton = (
@@ -99,6 +113,7 @@ function CatalogItemDisplay({ catalogItem, items, brands, catalog, setCatalog }:
               <Group wrap='nowrap'>
                 <Avatar src={itemRenderOption[option.value].image} />
                 <Text truncate='end'>{itemRenderOption[option.value].name}</Text>
+                {itemRenderOption[option.value].wishlist ? <ThemeIcon variant='light' color='yellow'><IconShoppingCartStar size={16} /></ThemeIcon> : null }
               </Group>
             )}
           />
@@ -114,9 +129,12 @@ function CatalogItemDisplay({ catalogItem, items, brands, catalog, setCatalog }:
     itemButton = (
       <HoverCard>
         <HoverCard.Target>
-          <Anchor href={`/item/${item._id}`} ta='center'><Button variant='subtle'>{item.name}</Button></Anchor>
+          <Group grow preventGrowOverflow={false} gap={0} wrap='nowrap'>
+            <Anchor href={`/item/${item._id}`} ta='center' td='none'><Button variant='subtle' color={item.wishlist ? 'yellow' : undefined} fullWidth><Text truncate='end' maw={150}>{item.name}</Text></Button></Anchor>
+            <ActionIcon size='lg' variant='subtle' color='red' onClick={unassignItem}><IconTrash size={16}/></ActionIcon>
+          </Group>
         </HoverCard.Target>
-        <HoverCard.Dropdown p={0}>
+        <HoverCard.Dropdown p={0} w={500}>
           <GeneralInfoCard item={item} brand={brand} />
         </HoverCard.Dropdown>
       </HoverCard>
@@ -125,10 +143,10 @@ function CatalogItemDisplay({ catalogItem, items, brands, catalog, setCatalog }:
 
   return (
     <Card withBorder p='xs'>
-      <Group gap='sm' grow preventGrowOverflow={false}>
+      <Group gap='sm' grow preventGrowOverflow={false} wrap='nowrap'>
         <Avatar size='lg' radius='md' flex="1" src={item?.image} color='pink'><IconHanger /></Avatar>
         <Divider orientation="vertical" flex="0" />
-        <Group flex='5' grow preventGrowOverflow={false} gap='xs' wrap='wrap'>
+        <Group flex='5' grow preventGrowOverflow={false} gap='xs' wrap='nowrap'>
           <Stack flex="1" gap='xs'>
             {itemPriority}
             {itemBudget}
