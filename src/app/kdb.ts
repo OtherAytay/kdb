@@ -1,9 +1,10 @@
 import _ from "lodash";
 import { app } from "../app/mongo";
 import { Brand, Field, Group, Item, Label, LabelCategory } from "./kdb-types";
+import { fetchCatalog } from "./catalog/catalog";
 
-const ClusterName = 'mongodb-atlas'
-const DBName = 'kink_db'
+export const ClusterName = 'mongodb-atlas'
+export const DBName = 'kink_db'
 
 /* --- Retrieval --- */
 
@@ -13,6 +14,7 @@ export async function fetchAll() {
     await fetchBrands()
     await fetchFields()
     await fetchLabels()
+    await fetchCatalog()
 }
 
 export async function fetchItems() {

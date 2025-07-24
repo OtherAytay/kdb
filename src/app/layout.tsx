@@ -105,6 +105,7 @@ export function Navbar() {
   const { push } = useRouter();
   const links = [
     { link: '/', label: 'Home' },
+    { link: '/catalog', label: 'Catalog' },
     { link: '/item/create', label: 'Create' },
   ];
   const [userName, setUserName] = useState("")
