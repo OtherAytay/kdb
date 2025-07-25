@@ -339,6 +339,13 @@ export const CatalogItems: { [key in CatalogItem]: CatalogItemDetail } = {
     priority: 3,
     budget: 10
   },
+  [CORSET]: {
+    description: "",
+    category: "clothing",
+    groups: [TOP],
+    priority: 2,
+    budget: 100
+  },
   // Bottoms
   [MINI_SKIRT]: {
     description: "",
@@ -546,6 +553,13 @@ export const CatalogItems: { [key in CatalogItem]: CatalogItemDetail } = {
     groups: [ACCESSORIES],
     priority: 3,
     budget: 50
+  },
+  [WIG]: {
+    description: "",
+    category: "cosmetic",
+    groups: [ACCESSORIES],
+    priority: 2,
+    budget: 30
   },
   // Make-up
   [EYESHADOW]: {
