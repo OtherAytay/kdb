@@ -2,8 +2,8 @@ import { Category } from "../kdb-types";
 
 export type CatalogGroup = (
   "Bra" | "Panties" | "Top" | "Bottom" | "Legwear" | "Shoes" | "Accessories"
-  | "Dress" | "Make-up" | "Cosmetics" | "Dildo" | "Anal Toy" | "BDSM Gear"
-  | "Breast Manipulation" | "Chastity" | "Fucking Machine" | "Hair Removal" | "Skincare"
+  | "Dress" | "Make-up" | "Skincare" | "Dildo" | "Anal Toy" | "BDSM Gear"
+  | "Breast Manipulation" | "Chastity"
 )
 export const BRA = "Bra"
 export const PANTIES = "Panties"
@@ -16,15 +16,13 @@ export const ACCESSORIES = "Accessories"
 
 // Ideas
 export const MAKEUP = "Make-up"
-export const COSMETICS = "Cosmetics"
+export const SKINCARE = "Skincare"
 export const DILDO = "Dildo"
 export const ANAL_TOY = "Anal Toy"
 export const BDSM_GEAR = "BDSM Gear"
 export const BREAST_MANIPULATION = "Breast Manipulation"
 export const CHASTITY = "Chastity"
-export const FUCKING_MACHINE = "Fucking Machine"
 export const HAIR_REMOVAL = "Hair Removal"
-export const SKINCARE = "Skincare"
 
 export interface CatalogGroupDetail {
   description?: string;
@@ -42,29 +40,30 @@ export const CatalogGroups: { [key in CatalogGroup]: CatalogGroupDetail } = {
   [SHOES]: {},
   [ACCESSORIES]: {},
   [MAKEUP]: {},
-  [COSMETICS]: {},
+  [SKINCARE]: {},
   [DILDO]: {},
   [ANAL_TOY]: {},
   [BDSM_GEAR]: {},
   [BREAST_MANIPULATION]: {},
   [CHASTITY]: {},
-  [FUCKING_MACHINE]: {},
-  [HAIR_REMOVAL]: {},
-  [SKINCARE]: {},
 }
 
 export type CatalogItem = (
   "Bralette" | "Sports Bra" | "Push-up Bra" | "Padded Bra" | "Lace Bra" | "Cupless Bra"
   | "Panty" | "Hipster" | "G-String" | "Thong" | "Crotchless Panty"
-  | "Short Sleeve T-Shirt" | "Short Sleeve Crop T-Shirt" | "Tank Top" | "Crop Tank Top" | "Tube Top" | "Long Sleeve T-Shirt" | "Long Sleeve Crop T-Shirt"
+  | "Short Sleeve T-Shirt" | "Short Sleeve Crop T-Shirt" | "Tank Top" | "Crop Tank Top" | "Tube Top" | "Long Sleeve T-Shirt" | "Long Sleeve Crop T-Shirt" | "Corset"
   | "Mini Skirt" | "Short Skirt" | "Leggings" | "Shorts" | "Bike Shorts" | "Booty Shorts" | "Jean Shorts" | "Jeans"
   | "Short Dress" | "Long Dress" | "Long Bodycon Dress" | "Backless Dress" | "Slip Dress"
   | "Socks" | "Knee High Stockings" | "Fishnet / Mesh Stockings" | "Garter Belt Stockings"
   | "Short Heels" | "High Heels" | "Sandals" | "Heel Boots" | "Knee-High Heel Boots"
-  | "Pendant Necklace" | "Tight Necklace / Day Collar" | "Choker" | "Bracelet" | "Ankle Bracelet" | "Earrings" | "Ring"
+  | "Pendant Necklace" | "Tight Necklace / Day Collar" | "Choker" | "Bracelet" | "Ankle Bracelet" | "Earrings" | "Ring" | "Wig"
+  | "Eyeshadow" | "Eyeliner" | "Eye Primer" | "Mascara" | "Foundation" | "Concealer" | "Highlighter" | "Blush" | "Lipstick" | "Lipgloss" | "Nail Polish"
+  | "Facial Cleanser" | "Facial Scrub" | "Moisturizer" | "Pumice Stone" | "Shaving Razor" | "Trimmer" | "Epilator"
   | "Small Dildo" | "Medium Dildo" | "Large Dildo" | "Extra Large Dildo" | "Squirting Dildo" | "Knotted Dildo" | "Fantasy Dildo"
   | "Small Plug" | "Medium Plug" | "Large Plug" | "Extra Large Plug" | "Thin Neck Plug" | "Vibrating Plug" | "Hollow Plug" | "Anal Hook" | "Anal Hose"
-  | "Nipple Sucker" | "Nipple Corrector" | "Nipple Cover" | "Breast Tape" | "Breast Insert Pad" | "Breast Forms" | "Breastplate"
+  | "Collar" | "Ball Gag" | "Open Mouth Gag" | "Dildo Gag" | "Nipple Clamps" | "Clover Nipple Clamps"
+  | "Nipple Sucker" | "Nipple Corrector" | "Nipple Cover" | "Posture Corrector" | "Breast Tape" | "Breast Insert Pad" | "Breast Forms" | "Breastplate"
+  | "Chastity Cage" | "Small Chastity Cage" | "Flat Chastity Cage" | "Inverted Chastity Cage" | "Chastity Cage Strap" | "Chastity Belt"
 )
 // Bra
 export const BRALETTE = "Bralette"
@@ -89,6 +88,7 @@ export const CROP_TANK_TOP = "Crop Tank Top"
 export const TUBE_TOP = "Tube Top"
 export const LONG_TSHIRT = "Long Sleeve T-Shirt"
 export const LONG_CROP_TSHIRT = "Long Sleeve Crop T-Shirt"
+export const CORSET = "Corset"
 
 // Bottom
 export const MINI_SKIRT = "Mini Skirt"
@@ -128,9 +128,30 @@ export const BRACELET = "Bracelet"
 export const ANKLET = "Ankle Bracelet"
 export const EARRING = "Earrings"
 export const RING = "Ring"
+export const WIG = "Wig"
 
 // Make-up
-// Cosmetics
+export const EYESHADOW = "Eyeshadow"
+export const EYELINER = "Eyeliner"
+export const EYE_PRIMER = "Eye Primer"
+export const MASCARA = "Mascara"
+export const FOUNDATION = "Foundation"
+export const CONCEALER = "Concealer"
+export const HIGHLIGHTER = "Highlighter"
+export const BLUSH = "Blush"
+export const LIPSTICK = "Lipstick"
+export const LIPGLOSS = "Lipgloss"
+export const NAIL_POLISH = "Nail Polish"
+
+// Skincare
+export const FACIAL_CLEANSER = "Facial Cleanser"
+export const FACIAL_SCRUB = "Facial Scrub"
+export const MOISTURIZER = "Moisturizer"
+export const PUMICE_STONE = "Pumice Stone"
+export const RAZOR = "Shaving Razor"
+export const TRIMMER = "Trimmer"
+export const EPILATOR = "Epilator"
+
 // Dildo
 export const S_DILDO = "Small Dildo"
 export const M_DILDO = "Medium Dildo"
@@ -152,20 +173,30 @@ export const ANAL_HOOK = "Anal Hook"
 export const ANAL_HOSE = "Anal Hose"
 
 // BDSM Gear
+export const COLLAR = "Collar"
+export const BALL_GAG = "Ball Gag"
+export const OPEN_MOUTH_GAG = "Open Mouth Gag"
+export const DILDO_GAG = "Dildo Gag"
+export const NIPPLE_CLAMPS = "Nipple Clamps"
+export const CLOVER_CLAMPS = "Clover Nipple Clamps"
 
 // Breast Manipulation
 export const NIPPLE_SUCKER = "Nipple Sucker"
 export const NIPPLE_CORRECTOR = "Nipple Corrector"
 export const NIPPLE_COVER = "Nipple Cover"
+export const POSTURE_CORRECTOR = "Posture Corrector"
 export const BREAST_TAPE = "Breast Tape"
 export const BREAST_PAD = "Breast Insert Pad"
 export const BREAST_FORM = "Breast Forms"
 export const BREASTPLATE = "Breastplate"
 
 // Chastity
-// Fucking Machine
-// Hair Removal
-// Skincare
+export const CHASTITY_CAGE = "Chastity Cage"
+export const SMALL_CHASTITY_CAGE = "Small Chastity Cage"
+export const FLAT_CHASTITY_CAGE = "Flat Chastity Cage"
+export const INVERTED_CHASTITY_CAGE = "Inverted Chastity Cage"
+export const CHASTITY_CAGE_STRAP = "Chastity Cage Strap"
+export const CHASTITY_BELT = "Chastity Belt"
 
 export type CatalogAssignment = { _id?: string } & { [key in CatalogItem]?: string; }
 
@@ -517,7 +548,133 @@ export const CatalogItems: { [key in CatalogItem]: CatalogItemDetail } = {
     budget: 50
   },
   // Make-up
-  // Cosmetics
+  [EYESHADOW]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 4,
+    budget: 10
+  },
+  [EYELINER]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 4,
+    budget: 10
+  },
+  [EYE_PRIMER]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 3,
+    budget: 10
+  },
+  [MASCARA]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 2,
+    budget: 10
+  },
+  [FOUNDATION]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 3,
+    budget: 10
+  },
+  [CONCEALER]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 2,
+    budget: 10
+  },
+  [HIGHLIGHTER]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 2,
+    budget: 10
+  },
+  [BLUSH]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 2,
+    budget: 10
+  },
+  [LIPSTICK]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 4,
+    budget: 10
+  },
+  [LIPGLOSS]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 3,
+    budget: 10
+  },
+  [NAIL_POLISH]: {
+    description: "",
+    category: "cosmetic",
+    groups: [MAKEUP],
+    priority: 4,
+    budget: 10
+  },
+  // Skincare
+  [FACIAL_CLEANSER]: {
+    description: "",
+    category: "cosmetic",
+    groups: [SKINCARE],
+    priority: 5,
+    budget: 10
+  },
+  [FACIAL_SCRUB]: {
+    description: "",
+    category: "cosmetic",
+    groups: [SKINCARE],
+    priority: 5,
+    budget: 10
+  },
+  [MOISTURIZER]: {
+    description: "",
+    category: "cosmetic",
+    groups: [SKINCARE],
+    priority: 5,
+    budget: 20
+  },
+  [PUMICE_STONE]: {
+    description: "",
+    category: "cosmetic",
+    groups: [SKINCARE],
+    priority: 3,
+    budget: 5
+  },
+  [RAZOR]: {
+    description: "",
+    category: "gadget",
+    groups: [SKINCARE],
+    priority: 5,
+    budget: 30
+  },
+  [TRIMMER]: {
+    description: "",
+    category: "gadget",
+    groups: [SKINCARE],
+    priority: 3,
+    budget: 50
+  },
+  [EPILATOR]: {
+    description: "Longer-lasting and smoother results - for some pain",
+    category: "gadget",
+    groups: [SKINCARE],
+    priority: 1,
+    budget: 100
+  },
   // Dildo
   [S_DILDO]: {
     description: "Can be inserted with no/minimal stretching",
@@ -633,6 +790,48 @@ export const CatalogItems: { [key in CatalogItem]: CatalogItemDetail } = {
     budget: 80
   },
   // BDSM Gear
+  [COLLAR]: {
+    description: "Preferably with a ring to attach other gear",
+    category: "bdsm",
+    groups: [BDSM_GEAR],
+    priority: 5,
+    budget: 10
+  },
+  [BALL_GAG]: {
+    description: "",
+    category: "bdsm",
+    groups: [BDSM_GEAR],
+    priority: 4,
+    budget: 20
+  },
+  [OPEN_MOUTH_GAG]: {
+    description: "Ring or spider gag to allow use of your mouth",
+    category: "bdsm",
+    groups: [BDSM_GEAR],
+    priority: 3,
+    budget: 20
+  },
+  [DILDO_GAG]: {
+    description: "Gag that trains that your gag reflex",
+    category: "bdsm",
+    groups: [BDSM_GEAR],
+    priority: 3,
+    budget: 20
+  },
+  [NIPPLE_CLAMPS]: {
+    description: "",
+    category: "bdsm",
+    groups: [BDSM_GEAR],
+    priority: 5,
+    budget: 20
+  },
+  [CLOVER_CLAMPS]: {
+    description: "Clover-style clamps are extra intense",
+    category: "bdsm",
+    groups: [BDSM_GEAR],
+    priority: 3,
+    budget: 20
+  },
   // Breast Manipulation
   [NIPPLE_SUCKER]: {
     description: "Holds suction on the nipples",
@@ -654,6 +853,13 @@ export const CatalogItems: { [key in CatalogItem]: CatalogItemDetail } = {
     groups: [BREAST_MANIPULATION],
     priority: 3,
     budget: 10
+  },
+  [POSTURE_CORRECTOR]: {
+    description: "Chest harness that pulls your shoulders back and pushes breasts up",
+    category: "clothing",
+    groups: [BREAST_MANIPULATION],
+    priority: 3,
+    budget: 30
   },
   [BREAST_TAPE]: {
     description: "Skin-safe tape to pull breasts together and up",
@@ -684,7 +890,46 @@ export const CatalogItems: { [key in CatalogItem]: CatalogItemDetail } = {
     budget: 100
   },
   // Chastity
-  // Fucking Machine
-  // Hair Removal
-  // Skincare
+  [CHASTITY_CAGE]: {
+    description: "Basic cage without shrinkage",
+    category: "bdsm",
+    groups: [CHASTITY],
+    priority: 5,
+    budget: 100
+  },
+  [SMALL_CHASTITY_CAGE]: {
+    description: "Smaller cage that forces some shrinkage",
+    category: "bdsm",
+    groups: [CHASTITY],
+    priority: 4,
+    budget: 100
+  },
+  [FLAT_CHASTITY_CAGE]: {
+    description: "Flat cage that forces complete shrinkage",
+    category: "bdsm",
+    groups: [CHASTITY],
+    priority: 3,
+    budget: 100
+  },
+  [INVERTED_CHASTITY_CAGE]: {
+    description: "Inverted cage that pushes your clitty inside",
+    category: "bdsm",
+    groups: [CHASTITY],
+    priority: 2,
+    budget: 100
+  },
+  [CHASTITY_CAGE_STRAP]: {
+    description: "Strap that secures your cage tight to your body",
+    category: "bdsm",
+    groups: [CHASTITY],
+    priority: 2,
+    budget: 15
+  },
+  [CHASTITY_BELT]: {
+    description: "Belt that completely secures your clitty and boipussy",
+    category: "bdsm",
+    groups: [CHASTITY],
+    priority: 3,
+    budget: 200
+  },
 }
