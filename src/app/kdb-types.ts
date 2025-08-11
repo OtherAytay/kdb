@@ -30,7 +30,7 @@ export interface Item {
     url?: string;
     image?: string;
     price?: number;
-    purchase_date?: Date;
+    purchase_date?: Date | null;
     wishlist?: number;
     description?: string;
     currency?: string;

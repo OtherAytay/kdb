@@ -15,7 +15,7 @@ export function deserializeItems(localStorageValue: any) {
         let { purchase_date, ...rest } = item
         return {
             ...rest,
-            purchase_date: purchase_date ? new Date(purchase_date) : purchase_date
+            purchase_date: purchase_date ? new Date(purchase_date) : null
         }
     })
     return allItems
