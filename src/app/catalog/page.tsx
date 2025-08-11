@@ -32,7 +32,7 @@ export default function Home({ params }: { params: { id: string } }) {
       <Container size='xl'>
         <Grid id='masonry_grid' className="grid">
           {Object.keys(CatalogGroups).map((group, idx) => (
-            <Grid.Col key={idx} w='33%' className='grid-item'>
+            <Grid.Col key={idx} span={{base: 12, sm: 6, lg: 4}} w='100%' className='grid-item'>
               <CatalogGroupDisplay group={group as CatalogGroup} catalog={catalog} setCatalog={setCatalog} items={items} brands={brands} catalogItems={CatalogItemsFlat.filter((item) => item.groups.includes(group))} />
             </Grid.Col>
           ))}
