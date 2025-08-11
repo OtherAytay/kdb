@@ -188,8 +188,8 @@ export default function Home() {
                 data={[
                   { label: "Items", value: "items" },
                   { label: "Groups", value: "groups" },
-                  { label: "Brands", value: "brands", disabled: true },
-                  { label: "Fields", value: "fields", disabled: true },
+                  // { label: "Brands", value: "brands", disabled: true },
+                  // { label: "Fields", value: "fields", disabled: true },
                   { label: "Labels", value: "labels" }
                 ]}
               />
