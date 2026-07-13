@@ -1,4 +1,4 @@
-import { app } from "@/app/mongo";
+import * as api from "@/app/api";
 import { ActionIcon, Autocomplete, Button, Card, Center, Checkbox, Fieldset, Group, Modal, NumberInput, Rating, ScrollArea, SegmentedControl, Select, SimpleGrid, Stack, Switch, TagsInput, Text, TextInput, Textarea, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { UseFormReturnType, useForm } from "@mantine/form";
@@ -439,7 +439,7 @@ export function CreateBrandModal({ opened, onClose }: { opened: boolean, onClose
         validate: {
             name: (value) =>
                 value
-                    ? brandNames.includes(value)
+                    ? brandNames?.includes(value)
                         ? "Brand already exists"
                         : null
                     : "Brand must have a name"
@@ -447,8 +447,8 @@ export function CreateBrandModal({ opened, onClose }: { opened: boolean, onClose
     })
 
     function submit(values: BrandFormType) {
-        if (app.currentUser) {
-            const brand: Brand = { ...values, owner_id: app.currentUser.id }
+        if (api.getAuthToken()) {
+            const brand: Brand = { ...values, owner_id: "" }
             createBrand(brand).then(() => {
                 setBrands(JSON.parse(sessionStorage["brands"]));
                 onClose()
@@ -530,9 +530,9 @@ export function CreateFieldModal({ fieldType, setFields, selectedCategory, opene
     }, [selectedCategory])
 
     function submit(values: FieldFormType) {
-        if (app.currentUser) {
+        if (api.getAuthToken()) {
             values.name = values.name.toLowerCase().replaceAll(" ", "_")
-            const field: Field = { ...values, type: fieldType, owner_id: app.currentUser.id }
+            const field: Field = { ...values, type: fieldType, owner_id: "" }
             createField(field).then(() => {
                 setFields(JSON.parse(sessionStorage["fields"]));
                 fieldForm.reset()

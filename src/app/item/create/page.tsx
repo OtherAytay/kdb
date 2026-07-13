@@ -8,17 +8,17 @@ import { useEffect, useMemo, useState } from "react";
 import { createBrand, createField, createItem, fetchAll } from "@/app/kdb";
 import { Brand, Category, Field, FieldType, Item } from "@/app/kdb-types";
 import { UseFormReturnType, useForm } from "@mantine/form";
-import { app } from "@/app/mongo";
+import * as api from "@/app/api";
 import { GeneralInfoCard, PropertiesCard, FeaturesCard, DimensionsCard, CreateBrandModal, CreateFieldModal, ItemFormType, SelectOrCategory } from "@/app/components/Create";
 
 export default function Home() {
     const { push } = useRouter()
 
     useEffect(() => {
-        if (!app.currentUser) {
+        if (!api.getAuthToken()) {
             push('/login')
         }
-    })
+    }, [push])
 
     const [category, setCategory] = useState<SelectOrCategory>("select")
     const [wishlisted, wishlistHandlers] = useDisclosure(false)
@@ -66,9 +66,9 @@ export default function Home() {
     }, [fields, category])
 
     function submit(values: ItemFormType) {
-        if (app.currentUser) {
+        if (api.getAuthToken()) {
             const {features, wishlist, purchase_date, ...rest} = values
-            const item: Item = {...rest, category: category as Category, owner_id: app.currentUser.id, labels: [] }
+            const item: Item = {...rest, category: category as Category, owner_id: "", labels: [] }
             if (wishlist) { 
                 item.wishlist = wishlist
             } else {
@@ -76,8 +76,8 @@ export default function Home() {
             }
             features.forEach((feature: string) => item[`feature_${feature}`] = true)
              
-            createItem(item).then((inserted: Realm.Services.MongoDB.InsertOneResult<any>) => {
-                push(`/item/${inserted.insertedId}`)
+            createItem(item).then((inserted: any) => {
+                push(`/item/${inserted.id || inserted.insertedId || inserted._id}`)
             })
         }
     }

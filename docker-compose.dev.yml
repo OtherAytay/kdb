@@ -1,0 +1,25 @@
+services:
+  db:
+    user: "${UID:-1000}:${GID:-1000}"
+    # Use local directory bind mount instead of named volume for dev accessibility
+    volumes:
+      - ./data:/var/lib/postgresql/data
+
+  backend:
+    user: "${UID:-1000}:${GID:-1000}"
+    # Re-declare volume to ensure hot-reloading for local python files
+    volumes:
+      - ./backend:/app
+    # uvicorn runs with --reload flag inside the Dockerfile CMD, but we can be explicit:
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+  frontend:
+    user: "${UID:-1000}:${GID:-1000}"
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/app
+      - /app/node_modules # Prevents host's node_modules from overwriting container's
+    environment:
+      - NODE_ENV=development

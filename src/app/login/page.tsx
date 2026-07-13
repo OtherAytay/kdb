@@ -1,5 +1,5 @@
 'use client'
-import { loginUser, registerUser } from "@/app/mongo"
+import * as api from "@/app/api"
 import { AppShell, Button, Card, Center, Container, Group, PasswordInput, Progress, ScrollArea, Stack, Stepper, Text, TextInput, Title } from "@mantine/core"
 import { useEffect, useState } from "react"
 import { useForm } from "@mantine/form"
@@ -46,7 +46,7 @@ function LoginForm({ setRegister }: { setRegister: any }) {
     })
 
     function submit() {
-        loginUser(form.values.email, form.values.password).then(() => push('/')).catch((err) => form.setFieldError('password', "Invalid Username / Password"))
+        api.login(form.values.email, form.values.password).then(() => push('/')).catch((err) => form.setFieldError('password', "Invalid Username / Password"))
     }
 
     return (
@@ -86,7 +86,7 @@ function RegisterForm({ setRegister, connected }: { setRegister: any, connected:
     })
 
     function submit() {
-        registerUser(form.values.display_name, form.values.email, form.values.password).then(() => setRegister(false)).catch((err) => form.setFieldError('email', "Email already in use"))
+        api.register(form.values.email, form.values.password, form.values.display_name).then(() => setRegister(false)).catch((err) => form.setFieldError('email', "Email already in use"))
     }
 
     const [active, setActive] = useState(connected ? 2 : 0)

@@ -28,12 +28,13 @@ export default function Home({ params }: { params: { id: string } }) {
     }, [])
 
     const item = useMemo(() => items?.filter((i) => i._id == params.id)[0], [items, params])
-    const brand = useMemo(() => brands?.filter((b) => b._id == item.brand_id)[0], [item])
+    const brand = useMemo(() => brands?.filter((b) => b._id == item?.brand_id)[0], [item, brands])
 
     const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
     const [deleteLoading, deleteLoadingHandlers] = useDisclosure(false)
     
     function deleteHandler() {
+        if (!item) return;
         deleteLoadingHandlers.open()
         deleteItems([item]).then(() => {
             confirmDeleteHandlers.close()
@@ -45,14 +46,15 @@ export default function Home({ params }: { params: { id: string } }) {
     const [duplicateLoading, duplicateLoadingHandlers] = useDisclosure(false)
 
     function duplicateHandler() {
+        if (!item) return;
         duplicateLoadingHandlers.open()
-        duplicateItem(item).then((inserted: Realm.Services.MongoDB.InsertOneResult<any>) => {
+        duplicateItem(item).then((inserted: any) => {
             duplicateLoadingHandlers.close()
-            push(`/item/${inserted.insertedId}`)
+            push(`/item/${inserted.id}`)
         })
     }
 
-    if (!item) { return }
+    if (!item || !brand) { return }
     return (
         <AppShell.Main mt="md">
             <Container>

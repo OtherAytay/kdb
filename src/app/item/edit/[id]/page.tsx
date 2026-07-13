@@ -5,7 +5,7 @@ import { Item, Brand, Category, Field, FieldType } from "@/app/kdb-types"
 import { AppShell, Container, SimpleGrid, Button } from "@mantine/core"
 import { useForm } from "@mantine/form"
 import { useDisclosure, useSessionStorage } from "@mantine/hooks"
-import { app } from '@/app/mongo'
+import * as api from '@/app/api'
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { deserializeItems } from "@/app/utilities"
@@ -22,7 +22,7 @@ export default function Home({ params }: { params: { id: string } }) {
     const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields" })
 
     const item = useMemo(() => items?.filter((i) => i._id == params.id)[0], [items, params])
-    const brand = useMemo(() => brands?.filter((b) => b._id == item.brand_id)[0], [item])
+    const brand = useMemo(() => brands?.filter((b) => b._id == item?.brand_id)[0], [item, brands])
     const [category, setCategory] = useState<Category>(item?.category || "dildo")
 
     const properties = fields?.filter((f: Field) => f.type == "property" && f.category == category)
@@ -76,9 +76,10 @@ export default function Home({ params }: { params: { id: string } }) {
     }, [fields, category])
 
     function submit(values: ItemFormType) {
-        if (app.currentUser) {
+        if (!item) return;
+        if (api.getAuthToken()) {
             const { features, wishlist, purchase_date, ...rest } = values
-            const updatedItem: Item = { ...rest, category: category, owner_id: app.currentUser.id, labels: [] }
+            const updatedItem: Item = { ...rest, category: category, owner_id: "", labels: [] }
             if (wishlisted) { 
                 updatedItem.wishlist = wishlist
                 updatedItem.purchase_date = undefined

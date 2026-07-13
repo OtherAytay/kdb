@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: kdb_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: kdb_user
+      POSTGRES_PASSWORD: kdb_password
+      POSTGRES_DB: kdb_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: 
+      context: ./backend
+    container_name: kdb_backend
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://kdb_user:kdb_password@db:5432/kdb_db
+      - SECRET_KEY=your-super-secret-jwt-key
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: kdb_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

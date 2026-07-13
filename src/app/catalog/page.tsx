@@ -42,7 +42,7 @@ export default function Home({ params }: { params: { id: string } }) {
   )
 }
 
-function CatalogGroupDisplay({ group, catalog, setCatalog, catalogItems, items, brands }: { group: CatalogGroup, catalog: CatalogAssignment, setCatalog: any, catalogItems: CatalogItemFlat[], items: Item[], brands: Brand[] }) {
+function CatalogGroupDisplay({ group, catalog, setCatalog, catalogItems, items, brands }: { group: CatalogGroup, catalog: CatalogAssignment | undefined, setCatalog: any, catalogItems: CatalogItemFlat[], items: Item[] | undefined, brands: Brand[] | undefined }) {
   const groupDetails = CatalogGroups[group]
 
   const catalogItemsSorted = catalogItems.sort((a, b) => b.priority - a.priority)
@@ -59,12 +59,12 @@ function CatalogGroupDisplay({ group, catalog, setCatalog, catalogItems, items, 
   )
 }
 
-function CatalogItemDisplay({ catalogItem, items, brands, catalog, setCatalog }: { catalogItem: CatalogItemFlat, items: Item[], brands: Brand[], catalog: CatalogAssignment, setCatalog: any }) {
+function CatalogItemDisplay({ catalogItem, items, brands, catalog, setCatalog }: { catalogItem: CatalogItemFlat, items: Item[] | undefined, brands: Brand[] | undefined, catalog: CatalogAssignment | undefined, setCatalog: any }) {
   let item: Item | null = null
   let brand: Brand | null = null
   if (catalog && catalog[catalogItem.name]) {
-    item = items?.filter((i) => i._id == catalog[catalogItem.name])[0]
-    brand = brands?.filter((b) => b._id == item?.brand_id)[0]
+    item = items?.filter((i) => i._id == catalog[catalogItem.name])[0] || null
+    brand = brands?.filter((b) => b._id == item?.brand_id)[0] || null
   }
 
   let itemRenderOption: any = {}
@@ -78,20 +78,24 @@ function CatalogItemDisplay({ catalogItem, items, brands, catalog, setCatalog }:
   const [itemSelection, setItemSelection] = useState<string | null>('')
 
   function assignItem() {
-    const selectedItem = items.filter((i) => i._id == itemSelection)[0]
-    assignCatalogItem(catalog._id as string, catalogItem.name, selectedItem).then(() => {
-      let newCatalog = structuredClone(catalog)
-      newCatalog[catalogItem.name] = itemSelection as string
-      setCatalog(newCatalog)
-    })
+    const selectedItem = items?.filter((i) => i._id == itemSelection)[0]
+    if (catalog && selectedItem) {
+      assignCatalogItem(catalog._id as string, catalogItem.name, selectedItem).then(() => {
+        let newCatalog = structuredClone(catalog)
+        newCatalog[catalogItem.name] = itemSelection as string
+        setCatalog(newCatalog)
+      })
+    }
   }
 
   function unassignItem() {
-    unassignCatalogItem(catalog._id as string, catalogItem.name).then(() => {
-      let newCatalog = structuredClone(catalog)
-      delete newCatalog[catalogItem.name]
-      setCatalog(newCatalog)
-    })
+    if (catalog) {
+      unassignCatalogItem(catalog._id as string, catalogItem.name).then(() => {
+        let newCatalog = structuredClone(catalog)
+        delete newCatalog[catalogItem.name]
+        setCatalog(newCatalog)
+      })
+    }
   }
 
   let itemPriority = <ThemeIcon size='lg' variant='light' color='violet'><IconArrowUp size={14} /><Text ms={2}>{catalogItem.priority}</Text></ThemeIcon>
