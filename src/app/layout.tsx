@@ -11,7 +11,7 @@ import { useDisclosure, useLocalStorage } from '@mantine/hooks';
 import classes from './HeaderSimple.module.css';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext } from 'react';
-import { app, logoutUser } from '@/app/mongo';
+import * as api from '@/app/api';
 import { generateColors } from '@mantine/colors-generator';
 
 const themeOverride = createTheme({
@@ -76,7 +76,7 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
   }, [path, openAnalytics, closeAnalytics])
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <ColorSchemeScript defaultColorScheme='auto' />
       </head>
@@ -111,12 +111,11 @@ export function Navbar() {
   const [userName, setUserName] = useState("")
 
   useEffect(() => {
-    if (app.currentUser) {
-      var name: any = app.currentUser.customData.display_name
-      setUserName(name)
-    } else {
+    api.getCurrentUser().then((user) => {
+      setUserName(user.display_name || user.email)
+    }).catch(() => {
       push('/login')
-    }
+    })
   }, [push])
 
   const [opened, { toggle }] = useDisclosure(false);
@@ -146,7 +145,7 @@ export function Navbar() {
   }
 
   function logout() {
-    logoutUser()
+    api.clearAuthToken()
     setUserName("")
     push('/login')
   }

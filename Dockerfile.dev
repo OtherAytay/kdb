@@ -1,0 +1,11 @@
+FROM node:24-alpine
+
+WORKDIR /app
+
+# We install dependencies here to ensure they match the alpine OS
+# but we will mount the rest of the application code.
+COPY package.json package-lock.json* ./
+RUN npm install
+
+# The rest of the code is mounted via docker-compose.dev.yml
+CMD ["npm", "run", "dev"]

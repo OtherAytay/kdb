@@ -1,4 +1,4 @@
-import { app } from "@/app/mongo";
+import * as api from "@/app/api";
 import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
 import { TextInput, Textarea, ColorInput, Select, Center, Button } from "@mantine/core";
@@ -35,9 +35,9 @@ export function LabelForm({ labelCategories: labelCategories, userSettings, call
 
     function submitLabel() {
         labelCreateHandlers.open()
-        if (app.currentUser) {
+        if (api.getAuthToken()) {
             var label: Label = {
-                owner_id: app.currentUser.id,
+                owner_id: "",
                 name: labelForm.values.name,
                 description: labelForm.values.description,
                 color: labelForm.values.color,

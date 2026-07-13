@@ -6,7 +6,7 @@ export function ConfirmDeleteModal({ type, count, deleteHandler, opened, onClose
   let countedType = count > 1 ? type : type.slice(0, type.length - 1)
 
     return (
-      <Modal opened={opened} onClose={onClose} title={<Title order={2} fz="h3" tt="capitalize">{`Delete ${countedType}`}</Title>} >
+      <Modal opened={opened} onClose={onClose} title={<Text fw="bold" fz="h3" tt="capitalize">{`Delete ${countedType}`}</Text>} >
         <Stack>
           <Text>
             Please confirm that you would like to delete <strong>{count} {countedType}</strong>.

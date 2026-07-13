@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 
 type TableLabelGroup = LabelCategory | LabelUngroup
 type LabelUngroup = {
-  _id?: null;
+  _id?: string | null;
   name: string;
   description: string;
   default_color: null;
@@ -36,7 +36,7 @@ export function LabelTable({ labels, setLabels, labelCategories, setLabelCategor
   }
 
   const ungroupedLabelGroup: LabelUngroup = {
-    _id: null,
+    _id: "ungrouped",
     name: "Ungrouped",
     description: "Labels not assigned to a category",
     default_color: null,
@@ -116,7 +116,7 @@ export function LabelTable({ labels, setLabels, labelCategories, setLabelCategor
               // }}
 
               idAccessor="_id"
-              records={labels.filter((label) => label.category == record._id)}
+              records={labels.filter((label) => label.category == record._id || (record._id === 'ungrouped' && !label.category))}
               columns={[
                 { accessor: '_id', width: '5%', render: ({ color }) => <Center><IconTag color={color ? color : record.default_color as MantineColor} /></Center> },
                 { accessor: 'name', width: '25%' },

@@ -1,4 +1,4 @@
-import { app } from "@/app/mongo";
+import * as api from "@/app/api";
 import { ActionIcon, Autocomplete, Button, Card, Center, Checkbox, Fieldset, Group, Modal, NumberInput, Rating, ScrollArea, SegmentedControl, Select, SimpleGrid, Stack, Switch, TagsInput, Text, TextInput, Textarea, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { DateInput } from "@mantine/dates";
 import { UseFormReturnType, useForm } from "@mantine/form";
@@ -294,16 +294,20 @@ export function PropertiesCard({ itemForm, selectedCategory, openFieldModal }: {
                 </Card.Section>
                 <Card.Section withBorder inheritPadding p="sm">
                     <ScrollArea.Autosize mah="60vh" offsetScrollbars scrollbars="y">
-                        {properties?.map((property: Field, idx: number) =>
-                            <TextInput
-                                key={idx}
-                                label={property.name.replaceAll("_", " ")}
-                                description={property.description}
-                                placeholder={property.placeholder}
-                                tt="capitalize"
-                                {...itemForm.getInputProps('property_' + property.name)}
-                            />
-                        )}
+                        {properties?.map((property: Field, idx: number) => {
+                            const props = itemForm.getInputProps('property_' + property.name);
+                            return (
+                                <TextInput
+                                    key={idx}
+                                    label={property.name.replaceAll("_", " ")}
+                                    description={property.description}
+                                    placeholder={property.placeholder}
+                                    tt="capitalize"
+                                    {...props}
+                                    value={props.value !== undefined ? props.value : ""}
+                                />
+                            )
+                        })}
                     </ScrollArea.Autosize>
                 </Card.Section>
                 <Card.Section h="100%" withBorder p="sm">
@@ -388,20 +392,24 @@ export function DimensionsCard({ itemForm, selectedCategory, openFieldModal }: {
                 </Card.Section>
                 <Card.Section withBorder inheritPadding p="sm">
                     <ScrollArea.Autosize mah="60vh" offsetScrollbars scrollbars="y">
-                        {dimensions?.map((dimension: Field, idx: number) =>
-                            <NumberInput
-                                key={idx}
-                                label={dimension.name.replaceAll("_", " ")}
-                                description={dimension.description}
-                                placeholder={"6.9 in"}
-                                suffix=" in"
-                                thousandSeparator
-                                step={0.1}
-                                allowNegative={false}
-                                tt="capitalize"
-                                {...itemForm.getInputProps('dimension_' + dimension.name)}
-                            />
-                        )}
+                        {dimensions?.map((dimension: Field, idx: number) => {
+                            const props = itemForm.getInputProps('dimension_' + dimension.name);
+                            return (
+                                <NumberInput
+                                    key={idx}
+                                    label={dimension.name.replaceAll("_", " ")}
+                                    description={dimension.description}
+                                    placeholder={"6.9 in"}
+                                    suffix=" in"
+                                    thousandSeparator
+                                    step={0.1}
+                                    allowNegative={false}
+                                    tt="capitalize"
+                                    {...props}
+                                    value={props.value !== undefined ? props.value : ""}
+                                />
+                            )
+                        })}
                     </ScrollArea.Autosize>
                 </Card.Section>
                 <Card.Section h="100%" withBorder p="sm">
@@ -439,7 +447,7 @@ export function CreateBrandModal({ opened, onClose }: { opened: boolean, onClose
         validate: {
             name: (value) =>
                 value
-                    ? brandNames.includes(value)
+                    ? brandNames?.includes(value)
                         ? "Brand already exists"
                         : null
                     : "Brand must have a name"
@@ -447,8 +455,8 @@ export function CreateBrandModal({ opened, onClose }: { opened: boolean, onClose
     })
 
     function submit(values: BrandFormType) {
-        if (app.currentUser) {
-            const brand: Brand = { ...values, owner_id: app.currentUser.id }
+        if (api.getAuthToken()) {
+            const brand: Brand = { ...values, owner_id: "" }
             createBrand(brand).then(() => {
                 setBrands(JSON.parse(sessionStorage["brands"]));
                 onClose()
@@ -530,9 +538,9 @@ export function CreateFieldModal({ fieldType, setFields, selectedCategory, opene
     }, [selectedCategory])
 
     function submit(values: FieldFormType) {
-        if (app.currentUser) {
+        if (api.getAuthToken()) {
             values.name = values.name.toLowerCase().replaceAll(" ", "_")
-            const field: Field = { ...values, type: fieldType, owner_id: app.currentUser.id }
+            const field: Field = { ...values, type: fieldType, owner_id: "" }
             createField(field).then(() => {
                 setFields(JSON.parse(sessionStorage["fields"]));
                 fieldForm.reset()

@@ -1,7 +1,7 @@
 import { Button, Center, ColorInput, TextInput, Textarea } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
-import { app } from "@/app/mongo";
+import * as api from "@/app/api";
 import { Group } from "@/app/kdb-types";
 import { createGroup } from "@/app/kdb";
 
@@ -24,9 +24,9 @@ export function GroupForm({ callback }: { callback?: any }) {
 
     function submitGroup() {
         groupCreateHandlers.open()
-        if (app.currentUser) {
+        if (api.getAuthToken()) {
             var group: Group = {
-                owner_id: app.currentUser.id,
+                owner_id: "",
                 name: groupForm.values.name,
                 description: groupForm.values.description,
                 color: groupForm.values.color,

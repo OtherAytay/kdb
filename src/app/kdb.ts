@@ -1,702 +1,323 @@
 import _ from "lodash";
-import { app } from "../app/mongo";
+import * as api from "./api";
 import { Brand, Field, Group, Item, Label, LabelCategory } from "./kdb-types";
 import { fetchCatalog } from "./catalog/catalog";
-
-export const ClusterName = 'mongodb-atlas'
-export const DBName = 'kink_db'
 
 /* --- Retrieval --- */
 
 export async function fetchAll() {
-    await fetchItems()
-    await fetchGroups()
-    await fetchBrands()
-    await fetchFields()
-    await fetchLabels()
-    await fetchCatalog()
+    // All fetches are independent — run them in parallel for a ~6x speedup
+    return await Promise.allSettled([
+        fetchItems(),
+        fetchGroups(),
+        fetchBrands(),
+        fetchFields(),
+        fetchLabels(),
+        fetchCatalog(),
+    ])
 }
 
 export async function fetchItems() {
     if ("items" in sessionStorage) { return Promise.reject() }
 
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+    let allItems = await api.getItems()
+    allItems = allItems.map((item: any) => {
+        let { purchase_date, ...rest } = item
+        return {
+            ...rest,
+            purchase_date: purchase_date ? new Date(purchase_date) : purchase_date
+        }
+    })
 
-    if (db) {
-        const items = db.collection('items')
-
-        let allItems: Item[] = await items.find()
-        allItems = allItems.map((item) => {
-            let { purchase_date, ...rest } = item
-            return {
-                ...rest,
-                purchase_date: purchase_date ? new Date(purchase_date) : purchase_date
-            }
-        })
-
-        sessionStorage["items"] = JSON.stringify(allItems)
-        return allItems
-    }
-    return Promise.reject()
+    sessionStorage["items"] = JSON.stringify(allItems)
+    return allItems
 }
 
 export async function createItem(item: Item) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const items = db.collection('items')
-
-        const inserted = await items.insertOne(item)
-        if (inserted) {
-            let store = JSON.parse(sessionStorage["items"])
-            store.push({ ...item, _id: inserted.insertedId })
-            sessionStorage["items"] = JSON.stringify(store)
-        }
-        return inserted
+    const inserted = await api.createItem(item)
+    if (inserted) {
+        let store = JSON.parse(sessionStorage["items"] || "[]")
+        store.push({ ...item, _id: inserted._id })
+        sessionStorage["items"] = JSON.stringify(store)
     }
-    return Promise.reject()
+    return inserted
 }
 
 export async function editItem(id: string, item: Item) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const items = db.collection('items')
-
-        const replaced = await items.findOneAndReplace({ _id: { $oid: id } }, item)
-
-        if (replaced) {
-            let store = JSON.parse(sessionStorage["items"])
-            store = store.filter((i: Item) => i._id != id)
-            store.push({ _id: id, ...item })
-            sessionStorage["items"] = JSON.stringify(store)
-        }
-        return replaced
+    const replaced = await api.updateItem(id, item)
+    if (replaced) {
+        let store = JSON.parse(sessionStorage["items"] || "[]")
+        store = store.filter((i: Item) => i._id != id)
+        store.push({ _id: id, ...item })
+        sessionStorage["items"] = JSON.stringify(store)
     }
-    return Promise.reject()
+    return replaced
 }
 
 export async function duplicateItem(item: Item) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const items = db.collection('items')
-        const { _id, ...rest } = item
-
-        const inserted = await items.insertOne(rest)
-
-        if (inserted) {
-            let store = JSON.parse(sessionStorage["items"])
-            store.push({ _id: inserted.insertedId, ...rest })
-            sessionStorage["items"] = JSON.stringify(store)
-        }
-        return inserted
+    const { _id, ...rest } = item
+    const inserted = await api.createItem(rest as any)
+    if (inserted) {
+        let store = JSON.parse(sessionStorage["items"] || "[]")
+        store.push({ _id: inserted._id, ...rest })
+        sessionStorage["items"] = JSON.stringify(store)
     }
-    return Promise.reject()
+    return inserted
 }
 
-export async function deleteItems(deleteItems: Item[]) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const items = db.collection('items')
-
-        const itemIds: string[] = deleteItems.map((i: Item) => i._id as string)
-        const deleted = await items.deleteMany({ _id: { $in: itemIds.map((id: string) => { return { $oid: id } }) } })
-
-        if (deleted.deletedCount > 0) {
-            let store = JSON.parse(sessionStorage["items"])
-            store = store.filter((item: Item) => !itemIds.includes(item._id as string))
-            sessionStorage["items"] = JSON.stringify(store)
-        }
-        return deleted
-    }
-    return Promise.reject()
+export async function deleteItems(deleteItemsList: Item[]) {
+    const itemIds = deleteItemsList.map((i) => i._id as string)
+    // Single bulk DELETE instead of N sequential requests
+    await api.bulkDeleteItems(itemIds)
+    
+    let store = JSON.parse(sessionStorage["items"] || "[]")
+    store = store.filter((item: Item) => !itemIds.includes(item._id as string))
+    sessionStorage["items"] = JSON.stringify(store)
+    return { deletedCount: itemIds.length }
 }
 
 export async function fetchBrands() {
     if ("brands" in sessionStorage) { return Promise.reject() }
 
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db) {
-        const brands = db.collection('brands')
-
-        const allBrands: Item[] = await brands.find()
-
-        sessionStorage["brands"] = JSON.stringify(allBrands)
-        return allBrands
-    }
-    return Promise.reject()
+    const allBrands = await api.getBrands()
+    sessionStorage["brands"] = JSON.stringify(allBrands)
+    return allBrands
 }
 
 export async function createBrand(brand: Brand) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const brands = db.collection('brands')
-
-        const inserted = await brands.insertOne(brand)
-        if (inserted) {
-            let store = JSON.parse(sessionStorage["brands"])
-            store.push({ ...brand, _id: inserted.insertedId })
-            sessionStorage["brands"] = JSON.stringify(store)
-        }
-        return inserted
+    const inserted = await api.createBrand(brand)
+    if (inserted) {
+        let store = JSON.parse(sessionStorage["brands"] || "[]")
+        store.push({ ...brand, _id: inserted._id })
+        sessionStorage["brands"] = JSON.stringify(store)
     }
-    return Promise.reject()
+    return inserted
 }
 
 export async function fetchFields() {
     if ("fields" in sessionStorage) { return Promise.reject() }
 
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db) {
-        const fields = db.collection('fields')
-
-        const allFields: Field[] = await fields.find()
-
-        sessionStorage["fields"] = JSON.stringify(allFields)
-        return allFields
-    }
-    return Promise.reject()
+    const allFields = await api.getFields()
+    sessionStorage["fields"] = JSON.stringify(allFields)
+    return allFields
 }
 
 export async function createField(field: Field) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const fields = db.collection('fields')
-
-        const inserted = await fields.insertOne(field)
-        if (inserted) {
-            let store = JSON.parse(sessionStorage["fields"])
-            store.push({ ...field, _id: inserted.insertedId })
-            sessionStorage["fields"] = JSON.stringify(store)
-        }
-        return inserted
+    const inserted = await api.createField(field)
+    if (inserted) {
+        let store = JSON.parse(sessionStorage["fields"] || "[]")
+        store.push({ ...field, _id: inserted._id })
+        sessionStorage["fields"] = JSON.stringify(store)
     }
-    return Promise.reject()
+    return inserted
 }
 
 export async function fetchLabels() {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+    if ("labels" in sessionStorage && "label_categories" in sessionStorage) { return Promise.reject() }
 
-    if (db && app.currentUser) {
-        const labels = db.collection('labels')
-        const label_categories = db.collection('label_categories')
+    const allLabels = await api.getLabels()
+    const allCategories = await api.getLabelCategories()
 
-        const allLabels = await labels.find()
-        const allCategories = await label_categories.find()
-
-        sessionStorage['labels'] = JSON.stringify(allLabels)
-        sessionStorage['label_categories'] = JSON.stringify(allCategories)
-        return [allLabels, allCategories]
-    }
+    sessionStorage['labels'] = JSON.stringify(allLabels)
+    sessionStorage['label_categories'] = JSON.stringify(allCategories)
+    return [allLabels, allCategories]
 }
 
 export async function createLabel(label: Label) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const labels = db.collection("labels")
-
-        const inserted = await labels.insertOne(label)
-
-        if (inserted) {
-            var store = JSON.parse(sessionStorage["labels"])
-            store.push({ _id: inserted.insertedId.toString(), ...label })
-            sessionStorage["labels"] = JSON.stringify(store)
-        }
-        return inserted
+    const inserted = await api.createLabel(label)
+    if (inserted) {
+        var store = JSON.parse(sessionStorage["labels"] || "[]")
+        store.push({ ...label, _id: inserted._id })
+        sessionStorage["labels"] = JSON.stringify(store)
     }
-    return false
+    return inserted
 }
 
 export async function editLabel(label: Label) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const labels = db.collection("labels")
-
-        const updated = await labels.updateOne(
-            { _id: { $oid: label._id } },
-            {
-                $set: {
-                    name: label.name,
-                    description: label.description,
-                    color: label.color,
-                    category: label.category
-                }
-            }
-        )
-
-        if (updated.modifiedCount > 0) {
-            var store = JSON.parse(sessionStorage["labels"])
-            store.forEach((l: Label, idx: number) => {
-                if (l._id == label._id) {
-                    store[idx] = label
-                }
-            })
-            sessionStorage["labels"] = JSON.stringify(store)
-        }
-        return updated
+    if (!label._id) return false;
+    const updated = await api.updateLabel(label._id, label)
+    if (updated) {
+        var store = JSON.parse(sessionStorage["labels"] || "[]")
+        store = store.map((l: Label) => l._id === label._id ? label : l)
+        sessionStorage["labels"] = JSON.stringify(store)
     }
-    return false
+    return updated
 }
 
 export async function deleteLabel(label: Label) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const labels = db.collection("labels")
-        const items = db.collection("items")
-
-        const updated = await items.updateMany(
-            {},
-            { $pull: { labels: { $in: [label._id?.toString()] } } }
-        )
-
-        if (updated.modifiedCount > 0) {
-            if (sessionStorage["items"]) {
-                var cachedItems = JSON.parse(sessionStorage["items"])
-                for (const item of cachedItems) {
-                    if (item.labels.includes(label._id)) {
-                        item.labels.splice(item.labels.indexOf(label._id), 1)
-                    }
-                }
-                sessionStorage["items"] = JSON.stringify(cachedItems)
+    if (!label._id) return false;
+    await api.deleteLabel(label._id)
+    
+    // update items locally
+    if (sessionStorage["items"]) {
+        var cachedItems = JSON.parse(sessionStorage["items"])
+        for (const item of cachedItems) {
+            if (item.labels?.includes(label._id)) {
+                item.labels.splice(item.labels.indexOf(label._id), 1)
             }
         }
-
-        const deleted = await labels.deleteOne({ _id: { $oid: label._id } })
-
-        if (deleted.deletedCount > 0) {
-            let store = JSON.parse(sessionStorage["labels"])
-            store = store.filter((l: Label) => l._id != label._id)
-            sessionStorage["labels"] = JSON.stringify(store)
-        }
-        return deleted
+        sessionStorage["items"] = JSON.stringify(cachedItems)
     }
-    return false
+
+    let store = JSON.parse(sessionStorage["labels"] || "[]")
+    store = store.filter((l: Label) => l._id != label._id)
+    sessionStorage["labels"] = JSON.stringify(store)
+    return { deletedCount: 1 }
 }
 
 export async function createLabelCategory(labelCategory: LabelCategory) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const label_categories = db.collection("label_categories")
-
-        const inserted = await label_categories.insertOne(labelCategory)
-
-        if (inserted) {
-            let store = JSON.parse(sessionStorage["label_categories"])
-            store.push({ _id: inserted.insertedId.toString(), ...labelCategory })
-            sessionStorage["label_categories"] = JSON.stringify(store)
-        }
-        return inserted
+    const inserted = await api.createLabelCategory(labelCategory)
+    if (inserted) {
+        let store = JSON.parse(sessionStorage["label_categories"] || "[]")
+        store.push({ ...labelCategory, _id: inserted._id })
+        sessionStorage["label_categories"] = JSON.stringify(store)
     }
-    return false
+    return inserted
 }
 
 export async function editLabelCategory(labelCategory: LabelCategory) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const label_categories = db.collection("label_categories")
-
-        const updated = await label_categories.updateOne(
-            { _id: { $oid: labelCategory._id } },
-            {
-                $set: {
-                    name: labelCategory.name,
-                    description: labelCategory.description,
-                    default_color: labelCategory.default_color,
-                }
-            }
-        )
-
-        if (updated.modifiedCount > 0) {
-            var store = JSON.parse(sessionStorage["label_categories"])
-            store.forEach((lc: LabelCategory, idx: number) => {
-                if (lc._id == labelCategory._id) {
-                    store[idx] = labelCategory
-                }
-            })
-            sessionStorage["label_categories"] = JSON.stringify(store)
-        }
-        return updated
+    if (!labelCategory._id) return false;
+    const updated = await api.updateLabelCategory(labelCategory._id, labelCategory)
+    if (updated) {
+        var store = JSON.parse(sessionStorage["label_categories"] || "[]")
+        store = store.map((lc: LabelCategory) => lc._id === labelCategory._id ? labelCategory : lc)
+        sessionStorage["label_categories"] = JSON.stringify(store)
     }
-    return false
+    return updated
 }
 
 export async function deleteLabelCategory(labelCategory: LabelCategory, cascadeOption: string) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+    if (!labelCategory._id) return false;
+    await api.deleteLabelCategory(labelCategory._id, cascadeOption)
+    
+    // Evict cached keys so fetchLabels() re-fetches fresh data (the guard checks presence of both keys)
+    delete sessionStorage["labels"]
+    delete sessionStorage["label_categories"]
+    await fetchLabels()
 
-    if (db && app.currentUser) {
-        const labels = db.collection("labels")
-        const label_categories = db.collection("label_categories")
-
-        if (cascadeOption == "ungroup") {
-            // Labels that already have colors: remove category assignment
-            let groupedLabels = await labels.find({ category: labelCategory._id, color: { $not: { $in: ["", null] } } })
-            let groupedLabelIds = groupedLabels.map((t) => t._id)
-            await labels.updateMany({ _id: { $in: groupedLabelIds } }, { $set: { category: null } })
-
-            // Labels that don't have a color: set color to category's default color, and remove category assignment
-            let groupedLabelsNoColor = await labels.find({ category: labelCategory._id, color: { $in: ["", null] } })
-            let groupedLabelNoColorIds = groupedLabelsNoColor.map((t) => t._id)
-            await labels.updateMany({ _id: { $in: groupedLabelNoColorIds } }, { $set: { category: null, color: labelCategory.default_color } })
-
-            let store = JSON.parse(sessionStorage["labels"])
-            store = store.map((l: Label) => {
-                if (l.category == labelCategory._id) {
-                    let { category, color, ...rest } = l
-                    return { ...rest, color: color ? color : labelCategory.default_color, category: null }
-                } else {
-                    return l
-                }
-            })
-            sessionStorage["labels"] = JSON.stringify(store)
-        } else if (cascadeOption == "delete") {
-            const items = db.collection('items')
-
-            const deleteLabels = await labels.find({ category: labelCategory._id })
-            const deleteLabelIds = deleteLabels.map((t) => t._id.toString())
-
-            const updated = await items.updateMany(
-                { labels: { $elemMatch: { $in: deleteLabelIds } } },
-                { $pull: { labels: { $in: deleteLabelIds } } }
-            )
-
-            if (updated.modifiedCount > 0) {
-                if (sessionStorage["items"]) {
-                    var cachedItems = JSON.parse(sessionStorage["items"])
-                    for (const item of cachedItems) {
-                        for (const label of deleteLabelIds) {
-                            if (item.labels.includes(label)) {
-                                item.labels.splice(item.labels.indexOf(label), 1)
-                            }
-                        }
-                    }
-                    sessionStorage["items"] = JSON.stringify(cachedItems)
-                }
-            }
-
-            await labels.deleteMany({ category: labelCategory._id })
-
-            let labelStore = JSON.parse(sessionStorage["labels"])
-            labelStore = labelStore.filter((l: Label) => l.category != labelCategory._id)
-            sessionStorage["labels"] = JSON.stringify(labelStore)
-        }
-
-        const deleted = await label_categories.deleteOne({ _id: { $oid: labelCategory._id } })
-
-        if (deleted.deletedCount > 0) {
-            let store = JSON.parse(sessionStorage["label_categories"])
-            store = store.filter((lc: LabelCategory) => lc._id != labelCategory._id)
-            sessionStorage["label_categories"] = JSON.stringify(store)
-        }
-        return deleted
-    }
-    return false
+    let store = JSON.parse(sessionStorage["label_categories"] || "[]")
+    store = store.filter((lc: LabelCategory) => lc._id != labelCategory._id)
+    sessionStorage["label_categories"] = JSON.stringify(store)
+    return { deletedCount: 1 }
 }
 
 export async function assignLabels(labels: string[], selectedItems: Item[]) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+    const itemIds = selectedItems.map(i => i._id as string).filter(Boolean)
+    if (itemIds.length === 0) return true
 
-    if (db && app.currentUser) {
-        const items = db.collection("items")
-
-        const itemIds = selectedItems.map((item) => { return { $oid: item._id } })
-
-        const updated = await items.updateMany(
-            { "_id": { "$in": itemIds } },
-            { "$addToSet": { "labels": { $each: labels } } },
-        )
-
-        if (updated.modifiedCount > 0) {
-            // Update items cache
-            if (sessionStorage["items"]) {
-                var cachedItems = JSON.parse(sessionStorage["items"])
-                for (const item of selectedItems) {
-                    for (const i of cachedItems) {
-                        if (i._id == item._id) {
-                            for (const label of labels) {
-                                if (!i.labels.includes(label)) {
-                                    i.labels.push(label)
-                                }
-                            }
-                        }
-                    }
-                }
-                sessionStorage["items"] = JSON.stringify(cachedItems)
+    // Single bulk request instead of N_items sequential PUT /api/items/{id}
+    await api.bulkLabelPatch(itemIds, labels, [])
+    
+    // Update items cache
+    if (sessionStorage["items"]) {
+        var cachedItems = JSON.parse(sessionStorage["items"])
+        for (const item of selectedItems) {
+            const cachedItem = cachedItems.find((i: any) => i._id === item._id)
+            if (cachedItem) {
+                cachedItem.labels = _.union(cachedItem.labels || [], labels)
             }
         }
-
-        return updated
+        sessionStorage["items"] = JSON.stringify(cachedItems)
     }
-    return false
+    return true
 }
 
 export async function unassignLabels(labels: Label[], selectedItems: Item[]) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+    const labelIds = labels.map(l => l._id as string)
+    const itemIds = selectedItems.map(i => i._id as string).filter(Boolean)
+    if (itemIds.length === 0) return true
 
-    if (db && app.currentUser) {
-        const items = db.collection("items")
-        const labels_collection = db.collection("labels")
+    // Single bulk request instead of N_items sequential PUT /api/items/{id}
+    await api.bulkLabelPatch(itemIds, [], labelIds)
 
-        const itemIds = selectedItems.map((t) => t._id)
-        const labelIds = labels.map((t) => t._id)
-
-        const updated = await items.updateMany(
-            { "_id": { "$in": itemIds.map((id) => { return { $oid: id } }) } },
-            { "$pull": { "labels": { $in: labelIds } } },
-        )
-
-        const removeExemplarLabelIds = labels.filter((l) => l.exemplar ? itemIds.includes(l.exemplar) : null).filter((l) => l).map((l) => l._id) as string[]
-
-        const removeExemplars = await labels_collection.updateMany(
-            { "_id": { "$in": removeExemplarLabelIds.map((l) => { return { $oid: l } }) } },
-            { "$unset": { "exemplar": "" } }
-        )
-
-        if (updated.modifiedCount > 0) {
-            if (sessionStorage["items"]) {
-                var cachedItems = JSON.parse(sessionStorage["items"])
-                for (const item of selectedItems) {
-                    for (const i of cachedItems) {
-                        if (i._id == item._id) {
-                            for (const label of labelIds) {
-                                if (i.labels.includes(label)) {
-                                    i.labels.splice(i.labels.indexOf(label), 1)
-                                }
-                            }
-                        }
-                    }
-                }
-                sessionStorage["items"] = JSON.stringify(cachedItems)
-            }
-
-            // Update label cache
-            let labelStore = JSON.parse(sessionStorage["labels"])
-            for (const label of labelStore) {
-                if (removeExemplarLabelIds.includes(label._id as string)) {
-                    delete label.exemplar
-                }
-            }
-            sessionStorage["labels"] = JSON.stringify(labelStore)
-
-            // Update exemplar cache
-            if (sessionStorage["exemplars"]) {
-                let exemplarStore = JSON.parse(sessionStorage["exemplars"])
-                removeExemplarLabelIds.forEach((l) => delete exemplarStore[l])
-                sessionStorage["exemplars"] = JSON.stringify(exemplarStore)
+    if (sessionStorage["items"]) {
+        var cachedItems = JSON.parse(sessionStorage["items"])
+        for (const item of selectedItems) {
+            const cachedItem = cachedItems.find((i: any) => i._id === item._id)
+            if (cachedItem) {
+                cachedItem.labels = (cachedItem.labels || []).filter((id: string) => !labelIds.includes(id))
             }
         }
-
-        return updated
+        sessionStorage["items"] = JSON.stringify(cachedItems)
     }
-    return false
+
+    return true
 }
-
-// export async function assignExemplar(tag: string, track: Track) {
-//     const client = app.currentUser?.mongoClient('Cluster0')
-
-//     if (client) {
-//         const db = client.db("musik_tag")
-//         const tags = db.collection("tags")
-
-//         const updated = await tags.updateOne(
-//             { _id: { $oid: tag } },
-//             { $set: { exemplar: track.track_id } }
-//         )
-
-//         if (updated.modifiedCount > 0) {
-//             let tagStore = JSON.parse(sessionStorage["tags"])
-//             tagStore.filter((t: Tag) => t._id == tag)[0].exemplar = track.track_id
-//             sessionStorage["tags"] = JSON.stringify(tagStore)
-
-//             if (sessionStorage["exemplars"]) {
-//                 let exemplarStore = JSON.parse(sessionStorage["exemplars"])
-//                 exemplarStore[tag] = track
-//                 sessionStorage["exemplars"] = JSON.stringify(exemplarStore)
-//             }
-//         }
-//         return updated
-//     }
-//     return false
-// }
-
-// export async function unassignExemplar(tag: Tag) {
-//     const client = app.currentUser?.mongoClient('Cluster0')
-
-//     if (client) {
-//         const db = client.db("musik_tag")
-//         const tags = db.collection("tags")
-
-//         const updated = await tags.updateOne(
-//             { _id: { $oid: tag._id } },
-//             { $unset: { exemplar: "" } }
-//         )
-
-//         if (updated.modifiedCount > 0) {
-//             let tagStore = JSON.parse(sessionStorage["tags"])
-//             tagStore.filter((t: Tag) => t._id == tag._id)[0].exemplar = null
-//             sessionStorage["tags"] = JSON.stringify(tagStore)
-
-//             let exemplarStore = sessionStorage["exemplars"] ? JSON.parse(sessionStorage["exemplars"]) : {}
-//             delete exemplarStore[tag._id as string]
-//             sessionStorage["exemplars"] = JSON.stringify(exemplarStore)
-//         }
-//         return updated
-//     }
-//     return false
-// }
 
 export async function fetchGroups() {
     if ("groups" in sessionStorage) { return Promise.reject() }
 
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db) {
-        const groups = db.collection('groups')
-
-        const allGroups: Item[] = await groups.find()
-
-        sessionStorage["groups"] = JSON.stringify(allGroups)
-        return allGroups
-    }
-    return Promise.reject()
+    const allGroups = await api.getGroups()
+    sessionStorage["groups"] = JSON.stringify(allGroups)
+    return allGroups
 }
 
 export async function createGroup(group: Group) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const groups = db.collection("groups")
-
-        const inserted = await groups.insertOne(group)
-
-        if (inserted) {
-            var store = JSON.parse(sessionStorage["groups"])
-            store.push({ _id: inserted.insertedId.toString(), ...group })
-            sessionStorage["groups"] = JSON.stringify(store)
-        }
-        return inserted
+    const inserted = await api.createGroup(group)
+    if (inserted) {
+        var store = JSON.parse(sessionStorage["groups"] || "[]")
+        store.push({ ...group, _id: inserted._id })
+        sessionStorage["groups"] = JSON.stringify(store)
     }
-    return false
+    return inserted
 }
 
 export async function editGroup(group: Group) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const groups = db.collection("groups")
-
-        const updated = await groups.updateOne(
-            { _id: { $oid: group._id } },
-            {
-                $set: {
-                    name: group.name,
-                    description: group.description,
-                    color: group.color,
-                }
-            }
-        )
-
-        if (updated.modifiedCount > 0) {
-            let store = JSON.parse(sessionStorage["groups"])
-            store.forEach((g: Group, idx: number) => {
-                if (g._id == group._id) {
-                    store[idx] = group
-                }
-            })
-            sessionStorage["groups"] = JSON.stringify(store)
-        }
-        return updated
+    if (!group._id) return false;
+    const updated = await api.updateGroup(group._id, group)
+    if (updated) {
+        let store = JSON.parse(sessionStorage["groups"] || "[]")
+        store = store.map((g: Group) => g._id === group._id ? group : g)
+        sessionStorage["groups"] = JSON.stringify(store)
     }
-    return false
+    return updated
 }
 
 export async function deleteGroup(group: Group) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
-
-    if (db && app.currentUser) {
-        const groups = db.collection('groups')
-        const deleted = await groups.deleteOne({ _id: {$oid: group._id} })
-
-        if (deleted.deletedCount > 0) {
-            let store = JSON.parse(sessionStorage["groups"])
-            store = store.filter((g: Group) => g._id != group._id)
-            sessionStorage["groups"] = JSON.stringify(store)
-        }
-        return deleted
-    }
-    return Promise.reject()
+    if (!group._id) return false;
+    await api.deleteGroup(group._id)
+    
+    let store = JSON.parse(sessionStorage["groups"] || "[]")
+    store = store.filter((g: Group) => g._id != group._id)
+    sessionStorage["groups"] = JSON.stringify(store)
+    return { deletedCount: 1 }
 }
 
 export async function assignGroups(groups: string[], selectedItems: Item[]) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+    const itemIds = selectedItems.map(i => i._id as string).filter(Boolean)
+    if (itemIds.length === 0 || groups.length === 0) return true
 
-    if (db && app.currentUser) {
-        const groups_collection = db.collection("groups")
+    // Single bulk request instead of N_groups sequential PUT /api/groups/{id}
+    await api.bulkGroupMemberPatch(groups, itemIds, [])
 
-        const itemIds = selectedItems.map((item) => item._id)
-        const groupIds = groups.map((group) => { return { $oid: group } })
-
-        const updated = await groups_collection.updateMany(
-            { "_id": { "$in": groupIds } },
-            { "$addToSet": { "items": { $each: itemIds } } },
-        )
-
-        if (updated.modifiedCount > 0) {
-            // Update groups cache
-            if (sessionStorage["groups"]) {
-                var cachedGroups = JSON.parse(sessionStorage["groups"])
-                for (const group of cachedGroups) {
-                    if (groups.includes(group._id)) {
-                        group.items = _.union(group.items, itemIds)
-                    }
-                }
-                sessionStorage["groups"] = JSON.stringify(cachedGroups)
+    if (sessionStorage["groups"]) {
+        var cachedGroups = JSON.parse(sessionStorage["groups"])
+        for (const group of cachedGroups) {
+            if (groups.includes(group._id)) {
+                group.items = _.union(group.items || [], itemIds)
             }
         }
-
-        return updated
+        sessionStorage["groups"] = JSON.stringify(cachedGroups)
     }
-    return false
+    return true
 }
 
 export async function unassignGroups(groups: Group[], selectedItems: Item[]) {
-    const db = app.currentUser?.mongoClient(ClusterName).db(DBName)
+    const itemIds = selectedItems.map(i => i._id as string).filter(Boolean)
+    const groupIds = groups.map(g => g._id as string).filter(Boolean)
+    if (itemIds.length === 0 || groupIds.length === 0) return true
 
-    if (db && app.currentUser) {
-        const groups_collection = db.collection("groups")
+    // Single bulk request instead of N_groups sequential PUT /api/groups/{id}
+    await api.bulkGroupMemberPatch(groupIds, [], itemIds)
 
-        const itemIds = selectedItems.map((t) => t._id)
-        const groupIds = groups.map((group) => { return { $oid: group._id } })
-
-        const updated = await groups_collection.updateMany(
-            { "_id": { "$in": groupIds } },
-            { "$pull": { "items": { $in: itemIds } } },
-        )
-
-        if (updated.modifiedCount > 0) {
-            // Update groups cache
-            if (sessionStorage["groups"]) {
-                var cachedGroups = JSON.parse(sessionStorage["groups"])
-                for (const group of cachedGroups) {
-                    if (groups.includes(group._id)) {
-                        group.items = _.difference(group.items, itemIds)
-                    }
-                }
-                sessionStorage["groups"] = JSON.stringify(cachedGroups)
+    if (sessionStorage["groups"]) {
+        var cachedGroups = JSON.parse(sessionStorage["groups"])
+        for (const group of cachedGroups) {
+            if (groups.find(g => g._id === group._id)) {
+                group.items = (group.items || []).filter((id: string) => !itemIds.includes(id))
             }
         }
-
-        return updated
+        sessionStorage["groups"] = JSON.stringify(cachedGroups)
     }
-    return false
+    return true
 }

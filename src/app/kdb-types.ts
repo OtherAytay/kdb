@@ -59,7 +59,8 @@ export interface Brand {
 
 export type FieldType = "property" | "feature" | "dimension"
 export interface Field {
-    id?: number;
+    _id?: string;
+    id?: string;
     owner_id: string;
     name: string;
     type: FieldType;

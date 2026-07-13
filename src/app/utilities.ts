@@ -10,6 +10,7 @@ export const categoryDisplayName = {
 }
 
 export function deserializeItems(localStorageValue: any) {
+    if (!localStorageValue || localStorageValue === "undefined") return []
     let allItems: Item[] = JSON.parse(localStorageValue)
     allItems = allItems.map((item) => {
         let { purchase_date, ...rest } = item

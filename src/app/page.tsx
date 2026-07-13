@@ -53,17 +53,21 @@ export default function Home() {
   }, [items, groups])
 
   function reloadCache() {
-    setItems(deserializeItems(sessionStorage["items"]))
-    setGroups(JSON.parse(sessionStorage["groups"]))
-    setBrands(JSON.parse(sessionStorage["brands"]))
-    setLabels(JSON.parse(sessionStorage["labels"]))
-    setLabelCategories(JSON.parse(sessionStorage["label_categories"]))
+    if (sessionStorage["items"] && sessionStorage["items"] !== "undefined") setItems(deserializeItems(sessionStorage["items"]))
+    if (sessionStorage["groups"] && sessionStorage["groups"] !== "undefined") setGroups(JSON.parse(sessionStorage["groups"]))
+    if (sessionStorage["brands"] && sessionStorage["brands"] !== "undefined") setBrands(JSON.parse(sessionStorage["brands"]))
+    if (sessionStorage["labels"] && sessionStorage["labels"] !== "undefined") setLabels(JSON.parse(sessionStorage["labels"]))
+    if (sessionStorage["label_categories"] && sessionStorage["label_categories"] !== "undefined") setLabelCategories(JSON.parse(sessionStorage["label_categories"]))
   }
 
   useEffect(() => {
-    fetchAll().then(() => {
-      reloadCache()
-    })
+    fetchAll().then((results) => {
+      // Only reload the cache if a network request actually succeeded (wasn't skipped by cache guards)
+      const didFetchNewData = results.some((r: any) => r.status === 'fulfilled')
+      if (didFetchNewData) {
+        reloadCache()
+      }
+    }).catch(console.error)
   }, [setItems, setGroups, setBrands, setLabels, setLabelCategories])
 
   const [selected, setSelected] = useState([])
@@ -118,7 +122,7 @@ export default function Home() {
   ), [items, brands, filters])
 
   const labelGroups = labelCategories ? labelCategories.map((lc) => lc._id as string) : []
-  const allLabelGroups = [null, ...labelGroups]
+  const allLabelGroups = ["ungrouped", ...labelGroups]
   const [expandedGroups, setExpandedGroups] = useState<(string | null)[]>(allLabelGroups)
   function expandAll() { setExpandedGroups(allLabelGroups) }
   function collapseAll() { setExpandedGroups([]) }
@@ -138,7 +142,7 @@ export default function Home() {
       )
       tableDisplay = (
         <ItemTable
-          items={filteredItems} groups={groups} brands={brands} labels={labels} labelCategories={labelCategories}
+          items={filteredItems || []} groups={groups || []} brands={brands || []} labels={labels || []} labelCategories={labelCategories || []}
           labelModalOpened={labelModalOpened} labelModalClose={labelModalHandlers.close}
           groupModalOpened={groupModalOpened} groupModalClose={groupModalHandlers.close}
           selected={selected} setSelected={setSelected}
@@ -146,8 +150,8 @@ export default function Home() {
       );
       break;
     case "groups":
-      actionDisplay = <GroupActions groups={groups} setGroups={setGroups} />
-      tableDisplay = <GroupGrid groups={groups} setGroups={setGroups} items={items}/>;
+      actionDisplay = <GroupActions groups={groups || []} setGroups={setGroups} />
+      tableDisplay = <GroupGrid groups={groups || []} setGroups={setGroups} items={items || []}/>;
       break;
     case "brands": tableDisplay = null; break;
     case "fields": tableDisplay = null; break;
@@ -155,14 +159,14 @@ export default function Home() {
       actionDisplay = (
         <LabelActions
           expandAll={expandAll} collapseAll={collapseAll}
-          labels={labels} setLabels={setLabels}
-          labelCategories={labelCategories} setLabelCategories={setLabelCategories}
+          labels={labels || []} setLabels={setLabels}
+          labelCategories={labelCategories || []} setLabelCategories={setLabelCategories}
         />
       )
       tableDisplay = (
         <LabelTable
-          labels={labels}
-          labelCategories={labelCategories}
+          labels={labels || []}
+          labelCategories={labelCategories || []}
           expandedGroups={expandedGroups}
           setExpandedGroups={setExpandedGroups}
           setLabels={setLabels} setLabelCategories={setLabelCategories}
@@ -173,8 +177,8 @@ export default function Home() {
 
   return (
     <>
-      <FilterPanel items={items} groups={groups} brands={brands} labels={labels} labelCategories={labelCategories} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
-      <AnalyticsPanel items={filteredItems} visible={collapseContext?.analyticsOpened} hide={collapseContext?.toggleAnalytics} />
+      <FilterPanel items={items || []} groups={groups || []} brands={brands || []} labels={labels || []} labelCategories={labelCategories || []} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
+      <AnalyticsPanel items={filteredItems || []} visible={collapseContext?.analyticsOpened} hide={collapseContext?.toggleAnalytics} />
       <AppShell.Main mt="md">
         <Container fluid>
           <Stack>
@@ -756,7 +760,7 @@ interface MemberFilter {
   any_all?: boolean
 }
 
-function applyFilters(item: Item, brand: Brand, groupMapping: any, filters: FilterSet) {
+function applyFilters(item: Item, brand: Brand | undefined, groupMapping: any, filters: FilterSet) {
   var pass = true
   for (const [attribute, filter] of Object.entries(filters)) {
     let item_val = null

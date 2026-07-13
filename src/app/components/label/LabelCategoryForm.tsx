@@ -1,7 +1,7 @@
 import { Button, Center, ColorInput, TextInput, Textarea } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useDisclosure } from "@mantine/hooks";
-import { app } from "@/app/mongo";
+import * as api from "@/app/api";
 import { createLabelCategory } from "@/app/kdb";
 import { LabelCategory } from "@/app/kdb-types";
 
@@ -24,9 +24,9 @@ export function LabelCategoryForm({ callback }: { callback?: any }) {
 
     function submitLabelCategory() {
         labelCategoryCreateHandlers.open()
-        if (app.currentUser) {
+        if (api.getAuthToken()) {
             var tagGroup: LabelCategory = {
-                owner_id: app.currentUser.id,
+                owner_id: "",
                 name: labelCategoryForm.values.name,
                 description: labelCategoryForm.values.description,
                 default_color: labelCategoryForm.values.default_color,
