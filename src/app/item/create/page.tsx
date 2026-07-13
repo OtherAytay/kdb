@@ -34,6 +34,23 @@ export default function Home() {
 
     const itemForm = useForm<ItemFormType>({
         validateInputOnBlur: true,
+        initialValues: {
+            name: "",
+            brand_id: "",
+            url: "",
+            image: "",
+            price: undefined,
+            purchase_date: new Date(),
+            wishlist: undefined,
+            description: "",
+            rating: 0,
+            rating_note: "",
+            manufacturer_size: "",
+            manufacturer_color: "",
+            user_size: "",
+            user_color: "",
+            features: [],
+        } as any,
         validate: {
             name: (value) => value.length == 0 ? "Name must not be empty" : null
         }
@@ -77,7 +94,7 @@ export default function Home() {
             features.forEach((feature: string) => item[`feature_${feature}`] = true)
              
             createItem(item).then((inserted: any) => {
-                push(`/item/${inserted.id || inserted.insertedId || inserted._id}`)
+                push(`/item/${inserted._id}`)
             })
         }
     }

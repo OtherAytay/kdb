@@ -6,22 +6,30 @@ import { AppShell, Container, SimpleGrid, Button } from "@mantine/core"
 import { useForm } from "@mantine/form"
 import { useDisclosure, useSessionStorage } from "@mantine/hooks"
 import * as api from '@/app/api'
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, use } from "react"
 import { useRouter } from "next/navigation"
 import { deserializeItems } from "@/app/utilities"
 
-export default function Home({ params }: { params: { id: string } }) {
+export default function Home({ params }: { params: Promise<{ id: string }> }) {
     const { push } = useRouter()
+    const { id } = use(params)
 
     useEffect(() => {
-        fetchAll()
+        fetchAll().then((results) => {
+            const didFetchNewData = results.some((r: any) => r.status === 'fulfilled')
+            if (didFetchNewData) {
+                if (sessionStorage["items"]) setItems(deserializeItems(sessionStorage["items"]))
+                if (sessionStorage["brands"]) setBrands(JSON.parse(sessionStorage["brands"]))
+                if (sessionStorage["fields"]) setFields(JSON.parse(sessionStorage["fields"]))
+            }
+        })
     }, [])
 
     const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deserializeItems  })
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands", getInitialValueInEffect: true })
     const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields" })
 
-    const item = useMemo(() => items?.filter((i) => i._id == params.id)[0], [items, params])
+    const item = useMemo(() => items?.filter((i) => i._id == id)[0], [items, id])
     const brand = useMemo(() => brands?.filter((b) => b._id == item?.brand_id)[0], [item, brands])
     const [category, setCategory] = useState<Category>(item?.category || "dildo")
 
@@ -31,6 +39,23 @@ export default function Home({ params }: { params: { id: string } }) {
 
     const itemForm = useForm<ItemFormType>({
         validateInputOnBlur: true,
+        initialValues: {
+            name: "",
+            brand_id: "",
+            url: "",
+            image: "",
+            price: undefined,
+            purchase_date: new Date(),
+            wishlist: undefined,
+            description: "",
+            rating: 0,
+            rating_note: "",
+            manufacturer_size: "",
+            manufacturer_color: "",
+            user_size: "",
+            user_color: "",
+            features: [],
+        } as any,
         validate: {
             name: (value) => value.length == 0 ? "Name must not be empty" : null
         }
@@ -79,7 +104,8 @@ export default function Home({ params }: { params: { id: string } }) {
         if (!item) return;
         if (api.getAuthToken()) {
             const { features, wishlist, purchase_date, ...rest } = values
-            const updatedItem: Item = { ...rest, category: category, owner_id: "", labels: [] }
+            // Preserve existing labels; only update fields explicitly edited in this form
+            const updatedItem: Item = { ...rest, category: category, owner_id: "", labels: item.labels || [] }
             if (wishlisted) { 
                 updatedItem.wishlist = wishlist
                 updatedItem.purchase_date = undefined
@@ -91,7 +117,7 @@ export default function Home({ params }: { params: { id: string } }) {
             features.forEach((feature: string) => updatedItem[`feature_${feature}`] = true)
 
             editItem(item._id as string, updatedItem).then(() => {
-                push(`/item/${params.id}`)
+                push(`/item/${id}`)
             })
         }
     }

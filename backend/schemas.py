@@ -128,3 +128,17 @@ class Label(LabelBase):
     owner_id: str
     class Config:
         from_attributes = True
+
+# --- BULK OPERATION SCHEMAS ---
+
+class BulkLabelPatch(BaseModel):
+    """Patch the labels array on multiple items in one request."""
+    item_ids: List[str]
+    add_label_ids: List[str] = []
+    remove_label_ids: List[str] = []
+
+class BulkGroupMemberPatch(BaseModel):
+    """Patch the items array on multiple groups in one request."""
+    group_ids: List[str]
+    add_item_ids: List[str] = []
+    remove_item_ids: List[str] = []

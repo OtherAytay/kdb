@@ -61,8 +61,12 @@ export default function Home() {
   }
 
   useEffect(() => {
-    fetchAll().then(() => {
-      reloadCache()
+    fetchAll().then((results) => {
+      // Only reload the cache if a network request actually succeeded (wasn't skipped by cache guards)
+      const didFetchNewData = results.some((r: any) => r.status === 'fulfilled')
+      if (didFetchNewData) {
+        reloadCache()
+      }
     }).catch(console.error)
   }, [setItems, setGroups, setBrands, setLabels, setLabelCategories])
 

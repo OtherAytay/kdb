@@ -8,7 +8,8 @@ export async function fetchCatalog() {
 
     try {
         let catalogAssignment: CatalogAssignment = await api.getCatalog()
-        if (!catalogAssignment) {
+        // Backend returns {} (empty dict) when no catalog exists, not null
+        if (!catalogAssignment || !('_id' in catalogAssignment)) {
             catalogAssignment = await api.createCatalog({})
         }
         sessionStorage["catalog"] = JSON.stringify(catalogAssignment)

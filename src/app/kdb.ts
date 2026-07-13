@@ -6,12 +6,15 @@ import { fetchCatalog } from "./catalog/catalog";
 /* --- Retrieval --- */
 
 export async function fetchAll() {
-    await fetchItems().catch(() => {})
-    await fetchGroups().catch(() => {})
-    await fetchBrands().catch(() => {})
-    await fetchFields().catch(() => {})
-    await fetchLabels().catch(() => {})
-    await fetchCatalog().catch(() => {})
+    // All fetches are independent — run them in parallel for a ~6x speedup
+    return await Promise.allSettled([
+        fetchItems(),
+        fetchGroups(),
+        fetchBrands(),
+        fetchFields(),
+        fetchLabels(),
+        fetchCatalog(),
+    ])
 }
 
 export async function fetchItems() {
@@ -34,7 +37,7 @@ export async function createItem(item: Item) {
     const inserted = await api.createItem(item)
     if (inserted) {
         let store = JSON.parse(sessionStorage["items"] || "[]")
-        store.push({ ...item, _id: inserted.id })
+        store.push({ ...item, _id: inserted._id })
         sessionStorage["items"] = JSON.stringify(store)
     }
     return inserted
@@ -56,7 +59,7 @@ export async function duplicateItem(item: Item) {
     const inserted = await api.createItem(rest as any)
     if (inserted) {
         let store = JSON.parse(sessionStorage["items"] || "[]")
-        store.push({ _id: inserted.id, ...rest })
+        store.push({ _id: inserted._id, ...rest })
         sessionStorage["items"] = JSON.stringify(store)
     }
     return inserted
@@ -64,9 +67,8 @@ export async function duplicateItem(item: Item) {
 
 export async function deleteItems(deleteItemsList: Item[]) {
     const itemIds = deleteItemsList.map((i) => i._id as string)
-    for (const id of itemIds) {
-        await api.deleteItem(id)
-    }
+    // Single bulk DELETE instead of N sequential requests
+    await api.bulkDeleteItems(itemIds)
     
     let store = JSON.parse(sessionStorage["items"] || "[]")
     store = store.filter((item: Item) => !itemIds.includes(item._id as string))
@@ -86,7 +88,7 @@ export async function createBrand(brand: Brand) {
     const inserted = await api.createBrand(brand)
     if (inserted) {
         let store = JSON.parse(sessionStorage["brands"] || "[]")
-        store.push({ ...brand, _id: inserted.id })
+        store.push({ ...brand, _id: inserted._id })
         sessionStorage["brands"] = JSON.stringify(store)
     }
     return inserted
@@ -104,13 +106,15 @@ export async function createField(field: Field) {
     const inserted = await api.createField(field)
     if (inserted) {
         let store = JSON.parse(sessionStorage["fields"] || "[]")
-        store.push({ ...field, _id: inserted.id })
+        store.push({ ...field, _id: inserted._id })
         sessionStorage["fields"] = JSON.stringify(store)
     }
     return inserted
 }
 
 export async function fetchLabels() {
+    if ("labels" in sessionStorage && "label_categories" in sessionStorage) { return Promise.reject() }
+
     const allLabels = await api.getLabels()
     const allCategories = await api.getLabelCategories()
 
@@ -123,7 +127,7 @@ export async function createLabel(label: Label) {
     const inserted = await api.createLabel(label)
     if (inserted) {
         var store = JSON.parse(sessionStorage["labels"] || "[]")
-        store.push({ ...label, _id: inserted.id })
+        store.push({ ...label, _id: inserted._id })
         sessionStorage["labels"] = JSON.stringify(store)
     }
     return inserted
@@ -165,7 +169,7 @@ export async function createLabelCategory(labelCategory: LabelCategory) {
     const inserted = await api.createLabelCategory(labelCategory)
     if (inserted) {
         let store = JSON.parse(sessionStorage["label_categories"] || "[]")
-        store.push({ ...labelCategory, _id: inserted.id })
+        store.push({ ...labelCategory, _id: inserted._id })
         sessionStorage["label_categories"] = JSON.stringify(store)
     }
     return inserted
@@ -186,7 +190,9 @@ export async function deleteLabelCategory(labelCategory: LabelCategory, cascadeO
     if (!labelCategory._id) return false;
     await api.deleteLabelCategory(labelCategory._id, cascadeOption)
     
-    // Refresh labels to catch cascades
+    // Evict cached keys so fetchLabels() re-fetches fresh data (the guard checks presence of both keys)
+    delete sessionStorage["labels"]
+    delete sessionStorage["label_categories"]
     await fetchLabels()
 
     let store = JSON.parse(sessionStorage["label_categories"] || "[]")
@@ -196,12 +202,11 @@ export async function deleteLabelCategory(labelCategory: LabelCategory, cascadeO
 }
 
 export async function assignLabels(labels: string[], selectedItems: Item[]) {
-    // simplified: update each item
-    for (const item of selectedItems) {
-        if (!item._id) continue;
-        const newLabels = _.union(item.labels || [], labels);
-        await api.updateItem(item._id, { ...item, labels: newLabels })
-    }
+    const itemIds = selectedItems.map(i => i._id as string).filter(Boolean)
+    if (itemIds.length === 0) return true
+
+    // Single bulk request instead of N_items sequential PUT /api/items/{id}
+    await api.bulkLabelPatch(itemIds, labels, [])
     
     // Update items cache
     if (sessionStorage["items"]) {
@@ -219,12 +224,11 @@ export async function assignLabels(labels: string[], selectedItems: Item[]) {
 
 export async function unassignLabels(labels: Label[], selectedItems: Item[]) {
     const labelIds = labels.map(l => l._id as string)
-    
-    for (const item of selectedItems) {
-        if (!item._id) continue;
-        const newLabels = (item.labels || []).filter(id => !labelIds.includes(id))
-        await api.updateItem(item._id, { ...item, labels: newLabels })
-    }
+    const itemIds = selectedItems.map(i => i._id as string).filter(Boolean)
+    if (itemIds.length === 0) return true
+
+    // Single bulk request instead of N_items sequential PUT /api/items/{id}
+    await api.bulkLabelPatch(itemIds, [], labelIds)
 
     if (sessionStorage["items"]) {
         var cachedItems = JSON.parse(sessionStorage["items"])
@@ -252,7 +256,7 @@ export async function createGroup(group: Group) {
     const inserted = await api.createGroup(group)
     if (inserted) {
         var store = JSON.parse(sessionStorage["groups"] || "[]")
-        store.push({ ...group, _id: inserted.id })
+        store.push({ ...group, _id: inserted._id })
         sessionStorage["groups"] = JSON.stringify(store)
     }
     return inserted
@@ -280,14 +284,11 @@ export async function deleteGroup(group: Group) {
 }
 
 export async function assignGroups(groups: string[], selectedItems: Item[]) {
-    const itemIds = selectedItems.map(i => i._id as string)
-    for (const groupId of groups) {
-        const group = (JSON.parse(sessionStorage["groups"] || "[]") as Group[]).find(g => g._id === groupId)
-        if (group) {
-            const newItems = _.union(group.items || [], itemIds)
-            await api.updateGroup(groupId, { ...group, items: newItems })
-        }
-    }
+    const itemIds = selectedItems.map(i => i._id as string).filter(Boolean)
+    if (itemIds.length === 0 || groups.length === 0) return true
+
+    // Single bulk request instead of N_groups sequential PUT /api/groups/{id}
+    await api.bulkGroupMemberPatch(groups, itemIds, [])
 
     if (sessionStorage["groups"]) {
         var cachedGroups = JSON.parse(sessionStorage["groups"])
@@ -302,12 +303,12 @@ export async function assignGroups(groups: string[], selectedItems: Item[]) {
 }
 
 export async function unassignGroups(groups: Group[], selectedItems: Item[]) {
-    const itemIds = selectedItems.map(i => i._id as string)
-    for (const group of groups) {
-        if (!group._id) continue;
-        const newItems = (group.items || []).filter(id => !itemIds.includes(id))
-        await api.updateGroup(group._id, { ...group, items: newItems })
-    }
+    const itemIds = selectedItems.map(i => i._id as string).filter(Boolean)
+    const groupIds = groups.map(g => g._id as string).filter(Boolean)
+    if (itemIds.length === 0 || groupIds.length === 0) return true
+
+    // Single bulk request instead of N_groups sequential PUT /api/groups/{id}
+    await api.bulkGroupMemberPatch(groupIds, [], itemIds)
 
     if (sessionStorage["groups"]) {
         var cachedGroups = JSON.parse(sessionStorage["groups"])

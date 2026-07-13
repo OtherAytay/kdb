@@ -1,6 +1,5 @@
 import { Item, Group as GroupType, Brand, Label, LabelCategory } from "@/app/kdb-types";
 import { categoryDisplayName, displayCurrency, medianBy, displayDate, median } from "@/app/utilities";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { useComputedColorScheme, Group, Avatar, Anchor, Center, Text, ThemeIcon, Tooltip, Badge, Rating } from "@mantine/core";
 import { IconTextCaption, IconShoppingCartStar } from "@tabler/icons-react";
 import _, { meanBy, sumBy, mean } from "lodash";
@@ -18,7 +17,6 @@ export function ItemTable({ items, groups, brands, labels, labelCategories, labe
   const colorScheme = useComputedColorScheme()
   const sortedItems = useMemo(() => sort.direction == "asc" ? _.sortBy(items, sort.columnAccessor, 'wishlist') : _.sortBy(items, sort.columnAccessor, 'wishlist').toReversed(), [items, sort])
 
-  const [bodyRef] = useAutoAnimate<HTMLTableSectionElement>();
   const { effectiveColumns } = useDataTableColumns<Item>({
     key: "items",
     columns: [
@@ -145,7 +143,6 @@ export function ItemTable({ items, groups, brands, labels, labelCategories, labe
         sortStatus={sort}
         onSortStatusChange={setSort}
 
-        bodyRef={bodyRef}
         columns={effectiveColumns}
         storeColumnsKey="items"
       />

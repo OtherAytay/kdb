@@ -8,7 +8,7 @@ import { Container, Card, AppShell, Group, Button, Image, Title, Text, Anchor, S
 import { useDisclosure, useSessionStorage } from "@mantine/hooks"
 import { IconCopy, IconPencil, IconTrash } from "@tabler/icons-react"
 import { useRouter } from "next/navigation"
-import { useEffect, useMemo } from "react"
+import { useEffect, useMemo, use } from "react"
 
 const fieldColorOptions = {
     "general": "blue",
@@ -17,17 +17,23 @@ const fieldColorOptions = {
     "dimension": "orange"
 }
 
-export default function Home({ params }: { params: { id: string } }) {
+export default function Home({ params }: { params: Promise<{ id: string }> }) {
     const { push } = useRouter();
+    const { id } = use(params);
 
     const [items, setItems] = useSessionStorage<Item[]>({ key: 'items', getInitialValueInEffect: true, deserialize: deserializeItems })
     const [brands, setBrands] = useSessionStorage<Brand[]>({ key: "brands", getInitialValueInEffect: true })
 
     useEffect(() => {
-        fetchAll().then(() => setItems(deserializeItems(sessionStorage["items"])))
+        fetchAll().then((results) => {
+            const didFetchNewData = results.some((r: any) => r.status === 'fulfilled')
+            if (didFetchNewData && sessionStorage["items"]) {
+                setItems(deserializeItems(sessionStorage["items"]))
+            }
+        })
     }, [])
 
-    const item = useMemo(() => items?.filter((i) => i._id == params.id)[0], [items, params])
+    const item = useMemo(() => items?.filter((i) => i._id == id)[0], [items, id])
     const brand = useMemo(() => brands?.filter((b) => b._id == item?.brand_id)[0], [item, brands])
 
     const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
@@ -54,19 +60,19 @@ export default function Home({ params }: { params: { id: string } }) {
         })
     }
 
-    if (!item || !brand) { return }
+    if (!item || (item.brand_id && !brand)) { return }
     return (
         <AppShell.Main mt="md">
             <Container>
                 <Card withBorder p="xs" mb="md">
                     <Group justify="end">
-                        <Button color="blue" leftSection={<IconPencil />} component="a" href={`/item/edit/${params.id}`}>Edit</Button>
+                        <Button color="blue" leftSection={<IconPencil />} component="a" href={`/item/edit/${id}`}>Edit</Button>
                         <Button color="blue" leftSection={<IconCopy />} onClick={duplicateHandler}>Duplicate</Button>
                         <Button variant="outline" color="red" leftSection={<IconTrash />} loading={deleteLoading} onClick={confirmDeleteHandlers.open}>Delete</Button>
                     </Group>
                 </Card>
                 <Group grow preventGrowOverflow={false} align="center" justify="center" mb="md">
-                    <Image w="auto" maw={333} mah={333} radius="md" src={item.image} />
+                    {item.image ? <Image w="auto" maw={333} mah={333} radius="md" src={item.image} /> : null}
                     <GeneralInfoCard item={item} brand={brand} />
                 </Group>
                 <SimpleGrid cols={{ base: 1, sm: 3 }} mb="md">
