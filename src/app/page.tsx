@@ -876,7 +876,7 @@ function applyFilters(item: Item, brand: Brand | undefined, groupMapping: any, f
 
       // Member filter
     } else if ("options" in filter) {
-      if (filter.options.length <= 0) {
+      if (!filter.options || filter.options.length <= 0) {
         continue
       } else {
         if (typeof item_val == "object") { // array

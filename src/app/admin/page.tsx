@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import { Container, Title, Button, Group, FileInput, Table, ActionIcon, Switch, Modal, TextInput, Paper, Text } from '@mantine/core';
+import { Container, Title, Button, Group, FileInput, Table, ActionIcon, Switch, Modal, TextInput, Paper, Text, AppShell } from '@mantine/core';
 import { IconTrash, IconEdit, IconDownload, IconUpload } from '@tabler/icons-react';
 import { useDisclosure } from '@mantine/hooks';
 import * as api from '@/app/api';
@@ -90,91 +90,93 @@ export default function AdminPage() {
     };
 
     return (
-        <Container size="md" py="xl">
-            <Title order={2} mb="lg">Admin Dashboard</Title>
+        <AppShell.Main>
+            <Container size="md" py="xl">
+                <Title order={2} mb="lg">Admin Dashboard</Title>
 
-            <Paper withBorder p="md" radius="md" mb="xl">
-                <Title order={4} mb="md">Database Import / Export</Title>
-                <Text size="sm" c="dimmed" mb="md">
-                    Export the entire database for all users as a JSON file, or import an existing backup. 
-                    Note: Importing will completely replace the current database.
-                </Text>
-                
-                <Group>
-                    <Button leftSection={<IconDownload size={16} />} onClick={handleExport} loading={loading}>
-                        Export Data
-                    </Button>
-                    <FileInput 
-                        placeholder="Select backup file" 
-                        accept="application/json"
-                        value={importFile}
-                        onChange={setImportFile}
-                        style={{ flex: 1 }}
-                    />
-                    <Button leftSection={<IconUpload size={16} />} color="red" onClick={handleImport} disabled={!importFile} loading={loading}>
-                        Import Data
-                    </Button>
-                </Group>
-            </Paper>
+                <Paper withBorder p="md" radius="md" mb="xl">
+                    <Title order={4} mb="md">Database Import / Export</Title>
+                    <Text size="sm" c="dimmed" mb="md">
+                        Export the entire database for all users as a JSON file, or import an existing backup. 
+                        Note: Importing will completely replace the current database.
+                    </Text>
+                    
+                    <Group>
+                        <Button leftSection={<IconDownload size={16} />} onClick={handleExport} loading={loading}>
+                            Export Data
+                        </Button>
+                        <FileInput 
+                            placeholder="Select backup file" 
+                            accept="application/json"
+                            value={importFile}
+                            onChange={setImportFile}
+                            style={{ flex: 1 }}
+                        />
+                        <Button leftSection={<IconUpload size={16} />} color="red" onClick={handleImport} disabled={!importFile} loading={loading}>
+                            Import Data
+                        </Button>
+                    </Group>
+                </Paper>
 
-            <Paper withBorder p="md" radius="md">
-                <Title order={4} mb="md">User Management</Title>
-                <Table>
-                    <Table.Thead>
-                        <Table.Tr>
-                            <Table.Th>Email</Table.Th>
-                            <Table.Th>Display Name</Table.Th>
-                            <Table.Th>Admin</Table.Th>
-                            <Table.Th>Actions</Table.Th>
-                        </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                        {users.map((u) => (
-                            <Table.Tr key={u.id}>
-                                <Table.Td>{u.email}</Table.Td>
-                                <Table.Td>{u.display_name || '-'}</Table.Td>
-                                <Table.Td>
-                                    {u.is_admin ? (
-                                        <Text c="green" fw={500}>Yes</Text>
-                                    ) : (
-                                        <Text c="dimmed">No</Text>
-                                    )}
-                                </Table.Td>
-                                <Table.Td>
-                                    <Group gap="xs">
-                                        <ActionIcon variant="subtle" onClick={() => { setEditingUser({...u}); openEdit(); }}>
-                                            <IconEdit size={16} />
-                                        </ActionIcon>
-                                        <ActionIcon variant="subtle" color="red" onClick={() => handleDeleteUser(u.id)}>
-                                            <IconTrash size={16} />
-                                        </ActionIcon>
-                                    </Group>
-                                </Table.Td>
+                <Paper withBorder p="md" radius="md">
+                    <Title order={4} mb="md">User Management</Title>
+                    <Table>
+                        <Table.Thead>
+                            <Table.Tr>
+                                <Table.Th>Email</Table.Th>
+                                <Table.Th>Display Name</Table.Th>
+                                <Table.Th>Admin</Table.Th>
+                                <Table.Th>Actions</Table.Th>
                             </Table.Tr>
-                        ))}
-                    </Table.Tbody>
-                </Table>
-            </Paper>
+                        </Table.Thead>
+                        <Table.Tbody>
+                            {users.map((u) => (
+                                <Table.Tr key={u.id}>
+                                    <Table.Td>{u.email}</Table.Td>
+                                    <Table.Td>{u.display_name || '-'}</Table.Td>
+                                    <Table.Td>
+                                        {u.is_admin ? (
+                                            <Text c="green" fw={500}>Yes</Text>
+                                        ) : (
+                                            <Text c="dimmed">No</Text>
+                                        )}
+                                    </Table.Td>
+                                    <Table.Td>
+                                        <Group gap="xs">
+                                            <ActionIcon variant="subtle" onClick={() => { setEditingUser({...u}); openEdit(); }}>
+                                                <IconEdit size={16} />
+                                            </ActionIcon>
+                                            <ActionIcon variant="subtle" color="red" onClick={() => handleDeleteUser(u.id)}>
+                                                <IconTrash size={16} />
+                                            </ActionIcon>
+                                        </Group>
+                                    </Table.Td>
+                                </Table.Tr>
+                            ))}
+                        </Table.Tbody>
+                    </Table>
+                </Paper>
 
-            <Modal opened={editOpened} onClose={closeEdit} title="Edit User">
-                {editingUser && (
-                    <>
-                        <TextInput 
-                            label="Display Name" 
-                            value={editingUser.display_name || ''} 
-                            onChange={(e) => setEditingUser({...editingUser, display_name: e.target.value})}
-                            mb="md"
-                        />
-                        <Switch 
-                            label="Is Admin" 
-                            checked={editingUser.is_admin} 
-                            onChange={(e) => setEditingUser({...editingUser, is_admin: e.currentTarget.checked})}
-                            mb="xl"
-                        />
-                        <Button fullWidth onClick={handleSaveUser}>Save Changes</Button>
-                    </>
-                )}
-            </Modal>
-        </Container>
+                <Modal opened={editOpened} onClose={closeEdit} title="Edit User">
+                    {editingUser && (
+                        <>
+                            <TextInput 
+                                label="Display Name" 
+                                value={editingUser.display_name || ''} 
+                                onChange={(e) => setEditingUser({...editingUser, display_name: e.target.value})}
+                                mb="md"
+                            />
+                            <Switch 
+                                label="Is Admin" 
+                                checked={editingUser.is_admin} 
+                                onChange={(e) => setEditingUser({...editingUser, is_admin: e.currentTarget.checked})}
+                                mb="xl"
+                            />
+                            <Button fullWidth onClick={handleSaveUser}>Save Changes</Button>
+                        </>
+                    )}
+                </Modal>
+            </Container>
+        </AppShell.Main>
     );
 }
