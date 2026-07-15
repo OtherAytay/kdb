@@ -82,12 +82,12 @@ export function LabelTable({ labels, setLabels, labelCategories, setLabelCategor
           { accessor: 'default_color', title: "Color", width: '15%', render: ({ default_color }) => default_color ? <LabelColor color={default_color} /> : null },
           {
             accessor: 'actions', width: '15%', render: (labelCategory) => {
-              if (labelCategory._id == null) { return null } else {
+              if (labelCategory._id == null || labelCategory._id === "ungrouped") { return null } else {
                 return (
                   <Center>
                     <Group gap="0">
-                      <ActionIcon variant="subtle" color="blue" onClick={(e) => editLabel(e, labelCategory)}><IconPencil /></ActionIcon>
-                      <ActionIcon variant="subtle" color="red" onClick={(e) => deleteLabel(e, labelCategory)}><IconTrash /></ActionIcon>
+                      <ActionIcon variant="subtle" color="blue" onClick={(e) => editLabel(e, labelCategory as LabelCategory)}><IconPencil /></ActionIcon>
+                      <ActionIcon variant="subtle" color="red" onClick={(e) => deleteLabel(e, labelCategory as LabelCategory)}><IconTrash /></ActionIcon>
                     </Group>
                   </Center>
                 )

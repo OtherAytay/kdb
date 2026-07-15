@@ -2,7 +2,7 @@ import { Item, Brand, fieldColorOptions } from "@/app/kdb-types"
 import { categoryDisplayName, displayDate } from "@/app/utilities"
 import { useComputedColorScheme, Title, Anchor, Card, Stack, SimpleGrid, Center, Rating, Text } from "@mantine/core"
 
-export function GeneralInfoCard({ item, brand }: { item: Item, brand: Brand }) {
+export function GeneralInfoCard({ item, brand }: { item: Item, brand?: Brand }) {
     const colorScheme = useComputedColorScheme()
 
     let itemName = <Title ta="center" order={1}><Text fz="h2" fw="bold" c={fieldColorOptions["general"]}>{item.name}</Text></Title>

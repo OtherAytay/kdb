@@ -37,3 +37,9 @@ next-env.d.ts
 
 # local postgres data
 /data
+
+# python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so

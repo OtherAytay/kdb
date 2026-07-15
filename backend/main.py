@@ -391,3 +391,106 @@ def update_catalog(catalog_id: str, assignments: dict, db: Session = Depends(dat
     res = {"_id": catalog.id}
     res.update(catalog.assignments)
     return res
+
+# --- EXPORT / IMPORT ---
+
+def require_admin(current_user: models.User = Depends(auth.get_current_user)):
+    if not current_user.is_admin:
+        raise HTTPException(status_code=403, detail="Admin privileges required")
+    return current_user
+
+@app.get("/api/export")
+def export_data(db: Session = Depends(database.get_db), _admin=Depends(require_admin)):
+    def to_dict(model_instance):
+        return {c.name: getattr(model_instance, c.name) for c in model_instance.__table__.columns}
+    
+    return {
+        "users": [to_dict(x) for x in db.query(models.User).all()],
+        "brands": [to_dict(x) for x in db.query(models.Brand).all()],
+        "fields": [to_dict(x) for x in db.query(models.Field).all()],
+        "label_categories": [to_dict(x) for x in db.query(models.LabelCategory).all()],
+        "labels": [to_dict(x) for x in db.query(models.Label).all()],
+        "groups": [to_dict(x) for x in db.query(models.Group).all()],
+        "items": [to_dict(x) for x in db.query(models.Item).all()],
+        "catalogs": [to_dict(x) for x in db.query(models.Catalog).all()],
+    }
+
+@app.post("/api/import")
+def import_data(data: dict, db: Session = Depends(database.get_db), _admin=Depends(require_admin)):
+    # Delete all data
+    db.query(models.Item).delete()
+    db.query(models.Brand).delete()
+    db.query(models.Group).delete()
+    db.query(models.Label).delete()
+    db.query(models.LabelCategory).delete()
+    db.query(models.Field).delete()
+    db.query(models.Catalog).delete()
+    db.query(models.User).delete()
+    
+    # Insert new data
+    for user in data.get("users", []):
+        db.add(models.User(**user))
+    for brand in data.get("brands", []):
+        db.add(models.Brand(**brand))
+    for field in data.get("fields", []):
+        db.add(models.Field(**field))
+    for cat in data.get("label_categories", []):
+        db.add(models.LabelCategory(**cat))
+    for label in data.get("labels", []):
+        db.add(models.Label(**label))
+    for group in data.get("groups", []):
+        db.add(models.Group(**group))
+    for item in data.get("items", []):
+        # Date strings need conversion to date object if we just unpacked
+        # FastAPI handles conversion during request parsing, but dict payload bypasses it for Items
+        if "purchase_date" in item and isinstance(item["purchase_date"], str):
+            from datetime import datetime
+            try:
+                item["purchase_date"] = datetime.strptime(item["purchase_date"], "%Y-%m-%d").date()
+            except ValueError:
+                item["purchase_date"] = None
+        db.add(models.Item(**item))
+    for catalog in data.get("catalogs", []):
+        db.add(models.Catalog(**catalog))
+        
+    db.commit()
+    return {"message": "Data imported successfully"}
+
+# --- ADMIN ROUTES ---
+
+@app.get("/api/admin/users", response_model=List[schemas.User])
+def admin_get_users(db: Session = Depends(database.get_db), _admin=Depends(require_admin)):
+    return db.query(models.User).all()
+
+@app.put("/api/admin/users/{user_id}", response_model=schemas.User)
+def admin_update_user(user_id: str, user_update: schemas.UserUpdate, db: Session = Depends(database.get_db), _admin=Depends(require_admin)):
+    db_user = db.query(models.User).filter(models.User.id == user_id).first()
+    if not db_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if user_update.display_name is not None:
+        db_user.display_name = user_update.display_name
+    if user_update.is_admin is not None:
+        db_user.is_admin = user_update.is_admin
+        
+    db.commit()
+    db.refresh(db_user)
+    return db_user
+
+@app.delete("/api/admin/users/{user_id}")
+def admin_delete_user(user_id: str, db: Session = Depends(database.get_db), _admin=Depends(require_admin)):
+    db_user = db.query(models.User).filter(models.User.id == user_id).first()
+    if not db_user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    db.query(models.Item).filter(models.Item.owner_id == user_id).delete()
+    db.query(models.Brand).filter(models.Brand.owner_id == user_id).delete()
+    db.query(models.Group).filter(models.Group.owner_id == user_id).delete()
+    db.query(models.Label).filter(models.Label.owner_id == user_id).delete()
+    db.query(models.LabelCategory).filter(models.LabelCategory.owner_id == user_id).delete()
+    db.query(models.Field).filter(models.Field.owner_id == user_id).delete()
+    db.query(models.Catalog).filter(models.Catalog.owner_id == user_id).delete()
+    
+    db.delete(db_user)
+    db.commit()
+    return {"message": "User deleted"}

@@ -10,6 +10,7 @@ import { ColorSchemeScript, MantineProvider, createTheme, Container, Group, Burg
 import { useDisclosure, useLocalStorage } from '@mantine/hooks';
 import classes from './HeaderSimple.module.css';
 import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { createContext } from 'react';
 import * as api from '@/app/api';
 import { generateColors } from '@mantine/colors-generator';
@@ -103,26 +104,34 @@ export default function RootLayout({ children, }: Readonly<{ children: React.Rea
 
 export function Navbar() {
   const { push } = useRouter();
+  const pathname = usePathname();
   const links = [
     { link: '/', label: 'Home' },
     { link: '/catalog', label: 'Catalog' },
     { link: '/item/create', label: 'Create' },
   ];
   const [userName, setUserName] = useState("")
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true)
 
   useEffect(() => {
     api.getCurrentUser().then((user) => {
       setUserName(user.display_name || user.email)
+      setIsAdmin(user.is_admin)
     }).catch(() => {
-      push('/login')
+      if (pathname !== '/login' && pathname !== '/register') {
+        push('/login')
+      }
+    }).finally(() => {
+      setIsCheckingAuth(false)
     })
-  }, [push])
+  }, [push, pathname])
 
   const [opened, { toggle }] = useDisclosure(false);
-  const [active, setActive] = useState(usePathname());
+  const [active, setActive] = useState(pathname);
 
   const items = links.map((link) => (
-    <a
+    <Link
       key={link.label}
       href={link.link}
       className={classes.link}
@@ -132,7 +141,7 @@ export function Navbar() {
       }}
     >
       {link.label}
-    </a>
+    </Link>
   ));
 
   function redirectRegister() {
@@ -150,7 +159,14 @@ export function Navbar() {
     push('/login')
   }
 
-  if (userName) {
+  if (isCheckingAuth) {
+    var user = (
+      <div>
+        {/* Placeholder to prevent layout shift */}
+        <div style={{ width: '80px', height: '36px' }}></div>
+      </div>
+    )
+  } else if (userName) {
     var user = (
       <Menu shadow="md" trigger="click-hover">
         <Menu.Target>
@@ -161,9 +177,11 @@ export function Navbar() {
         </Menu.Target>
 
         <Menu.Dropdown>
-          {/* <Menu.Item onClick={openSettings}>
-            Settings
-          </Menu.Item> */}
+          {isAdmin && (
+            <Menu.Item onClick={() => push('/admin')}>
+              Admin
+            </Menu.Item>
+          )}
           <Menu.Item onClick={reload}>
             Refresh Data
           </Menu.Item>

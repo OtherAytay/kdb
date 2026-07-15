@@ -1,6 +1,16 @@
 // API client for interacting with the FastAPI backend
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const getApiBaseUrl = () => {
+    if (process.env.NEXT_PUBLIC_API_URL && !process.env.NEXT_PUBLIC_API_URL.includes('localhost')) {
+        return process.env.NEXT_PUBLIC_API_URL;
+    }
+    if (typeof window !== 'undefined') {
+        return `${window.location.protocol}//${window.location.hostname}:8000`;
+    }
+    return 'http://localhost:8000';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 export function getAuthToken() {
     if (typeof window !== 'undefined') {
@@ -135,14 +145,24 @@ export async function login(email: string, password: string) {
     formData.append('username', email);
     formData.append('password', password);
 
-    const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: formData.toString()
-    });
+    let response;
+    try {
+        response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData.toString()
+        });
+    } catch (error) {
+        throw new Error(`Network error: ${error instanceof Error ? error.message : String(error)} (API URL: ${API_BASE_URL})`);
+    }
 
     if (!response.ok) {
-        throw new Error('Login failed');
+        let errorMsg = `HTTP error! status: ${response.status}`;
+        try {
+            const errData = await response.json();
+            errorMsg = errData.detail || errorMsg;
+        } catch (e) {}
+        throw new Error(errorMsg);
     }
 
     const data = await response.json();
@@ -361,6 +381,38 @@ export async function updateCatalog(id: string, data: any) {
 
 export async function deleteCatalog(id: string) {
     return fetchWithAuth(`/api/catalog/${id}`, {
+        method: 'DELETE'
+    });
+}
+
+// --- EXPORT / IMPORT ---
+
+export async function exportData() {
+    return fetchWithAuth('/api/export');
+}
+
+export async function importData(data: any) {
+    return fetchWithAuth('/api/import', {
+        method: 'POST',
+        body: JSON.stringify(data)
+    });
+}
+
+// --- ADMIN ROUTES ---
+
+export async function adminGetUsers() {
+    return fetchWithAuth('/api/admin/users');
+}
+
+export async function adminUpdateUser(id: string, data: any) {
+    return fetchWithAuth(`/api/admin/users/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data)
+    });
+}
+
+export async function adminDeleteUser(id: string) {
+    return fetchWithAuth(`/api/admin/users/${id}`, {
         method: 'DELETE'
     });
 }

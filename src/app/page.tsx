@@ -1,7 +1,7 @@
 'use client'
 import { deserializeItems } from "@/app/utilities";
-import { Accordion, ActionIcon, AppShell, Autocomplete, Button, Card, Checkbox, CloseButton, Container, Divider, Group, InputVariant, MultiSelect, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Switch, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
-import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus } from "@tabler/icons-react";
+import { Accordion, ActionIcon, Affix, AppShell, Autocomplete, Button, Card, Checkbox, CloseButton, Container, Divider, Group, InputVariant, MultiSelect, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Switch, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus, IconChartBarPopular } from "@tabler/icons-react";
 import _, { debounce, max, min, uniq } from 'lodash';
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { Brand, Item, Group as GroupType, Label, LabelCategory, TableType, categoryList } from "@/app/kdb-types";
@@ -177,32 +177,48 @@ export default function Home() {
 
   return (
     <>
-      <FilterPanel items={items || []} groups={groups || []} brands={brands || []} labels={labels || []} labelCategories={labelCategories || []} setFilters={setFilters} hide={collapseContext?.toggleFilters} />
+      <FilterPanel items={items || []} groups={groups || []} brands={brands || []} labels={labels || []} labelCategories={labelCategories || []} setFilters={setFilters} visible={collapseContext?.filtersOpened} hide={collapseContext?.toggleFilters} />
       <AnalyticsPanel items={filteredItems || []} visible={collapseContext?.analyticsOpened} hide={collapseContext?.toggleAnalytics} />
       <AppShell.Main mt="md">
-        <Container fluid>
-          <Stack>
-            <Card p="sm" py="xs" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
-              {/* Table Selector */}
-              <SegmentedControl
-                value={table}
-                onChange={(value) => setTable(value as TableType)}
-                color="violet"
-                mx="xl"
-                data={[
-                  { label: "Items", value: "items" },
-                  { label: "Groups", value: "groups" },
-                  // { label: "Brands", value: "brands", disabled: true },
-                  // { label: "Fields", value: "fields", disabled: true },
-                  { label: "Labels", value: "labels" }
-                ]}
-              />
-              <Divider my="xs" />
-              {actionDisplay}
-            </Card>
-            {tableDisplay}
-          </Stack>
-        </Container>
+        <Group wrap="nowrap" align="center" px="sm" w="100%">
+          {!collapseContext?.filtersOpened && (
+            <Tooltip label="Open Filters" position="right">
+              <ActionIcon variant="subtle" size="lg" color="gray" onClick={collapseContext?.openFilters}>
+                <IconFilter />
+              </ActionIcon>
+            </Tooltip>
+          )}
+          <Container fluid flex={1} px={0} style={{ minWidth: 0 }}>
+            <Stack>
+              <Card p="sm" py="xs" withBorder bg={colorScheme == 'dark' ? "dark.9" : 'gray.1'}>
+                {/* Table Selector */}
+                <SegmentedControl
+                  value={table}
+                  onChange={(value) => setTable(value as TableType)}
+                  color="violet"
+                  mx="xl"
+                  data={[
+                    { label: "Items", value: "items" },
+                    { label: "Groups", value: "groups" },
+                    // { label: "Brands", value: "brands", disabled: true },
+                    // { label: "Fields", value: "fields", disabled: true },
+                    { label: "Labels", value: "labels" }
+                  ]}
+                />
+                <Divider my="xs" />
+                {actionDisplay}
+              </Card>
+              {tableDisplay}
+            </Stack>
+          </Container>
+          {!collapseContext?.analyticsOpened && (
+            <Tooltip label="Open Analytics" position="left">
+              <ActionIcon variant="subtle" size="lg" color="gray" onClick={collapseContext?.openAnalytics}>
+                <IconChartBarPopular />
+              </ActionIcon>
+            </Tooltip>
+          )}
+        </Group>
         <ConfirmDeleteModal type={table} count={selected.length} deleteHandler={deleteSelected} opened={confirmDelete} onClose={confirmDeleteHandlers.close} />
       </AppShell.Main>
     </>
@@ -210,18 +226,26 @@ export default function Home() {
 }
 
 function AnalyticsPanel({ items, visible, hide }: { items: Item[], visible: boolean | undefined, hide: any }) {
-  if (!visible) { return }
+  const [hasOpened, setHasOpened] = useState(visible);
+
+  useEffect(() => {
+    if (visible && !hasOpened) {
+      const timer = setTimeout(() => setHasOpened(true), 150);
+      return () => clearTimeout(timer);
+    }
+  }, [visible, hasOpened]);
 
   return (
     <AppShell.Aside p="sm">
       <AppShell.Section mb="sm">
-        <Group align="end" grow preventGrowOverflow={false}>
+        <Group align="start" justify="center" preventGrowOverflow={false} style={{ position: 'relative' }}>
+          <CloseButton size="lg" onClick={hide} style={{ position: 'absolute', left: 0 }} />
           <Title ta="center" order={2}>Analytics</Title>
-          <CloseButton hiddenFrom="sm" size="lg" flex="0" onClick={hide} />
         </Group>
       </AppShell.Section>
-      <AppShell.Section component={ScrollArea} offsetScrollbars>
-        <Accordion variant="contained" multiple defaultValue={["spending", "count"]}>
+      {hasOpened && (
+        <AppShell.Section component={ScrollArea} offsetScrollbars>
+          <Accordion variant="contained" multiple defaultValue={["spending", "count"]}>
           <Accordion.Item value="spending">
             <Accordion.Control><Text fz="xl" fw="bold">Spending</Text></Accordion.Control>
             <Accordion.Panel>
@@ -243,16 +267,26 @@ function AnalyticsPanel({ items, visible, hide }: { items: Item[], visible: bool
               <CategoryCountDistribution items={items} />
             </Accordion.Panel>
           </Accordion.Item>
-        </Accordion>
-      </AppShell.Section>
+          </Accordion>
+        </AppShell.Section>
+      )}
     </AppShell.Aside>
   )
 }
 
-function FilterPanel({ items, groups, brands, labels, labelCategories, setFilters, hide }: { items: Item[], groups: GroupType[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], setFilters: any, hide: any }) {
+function FilterPanel({ items, groups, brands, labels, labelCategories, setFilters, visible, hide }: { items: Item[], groups: GroupType[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], setFilters: any, visible: boolean | undefined, hide: any }) {
   const allFilterGroups = ["general", "purchase", "specifications"]
   const [openFilterGroups, setOpenFilterGroups] = useState<string[]>(allFilterGroups)
   const [continuousFilter, setContinuousFilter] = useSessionStorage({ key: "continuous_filter", defaultValue: false })
+
+  const [hasOpened, setHasOpened] = useState(visible);
+
+  useEffect(() => {
+    if (visible && !hasOpened) {
+      const timer = setTimeout(() => setHasOpened(true), 150);
+      return () => clearTimeout(timer);
+    }
+  }, [visible, hasOpened]);
 
   // Filter data preprocessing (for ranges and options)
 
@@ -291,6 +325,8 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
       brand: "",
       labels: [],
       labels_any_all: false,
+      exclude_labels: [],
+      exclude_labels_any_all: false,
       groups: [],
       groups_any_all: false,
       description: "",
@@ -309,6 +345,7 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
       category: { options: values.category },
       brand: { keyword: values.brand },
       labels: { options: values.labels, any_all: values.labels_any_all },
+      exclude_labels: { options: values.exclude_labels, any_all: values.exclude_labels_any_all, exclude: true },
       groups: { options: values.groups, any_all: values.groups_any_all },
       description: { keyword: values.description },
       rating: [{ operation: "geq", value: values.rating[0] }, { operation: "leq", value: values.rating[1] }],
@@ -333,6 +370,8 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
         brand: "",
         labels: [],
         labels_any_all: false,
+        exclude_labels: [],
+        exclude_labels_any_all: false,
         groups: [],
         groups_any_all: false,
         description: "",
@@ -357,6 +396,8 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
         brand: storedFilters.brand || "",
         labels: storedFilters.labels || [],
         labels_any_all: storedFilters.labels_any_all,
+        exclude_labels: storedFilters.exclude_labels || [],
+        exclude_labels_any_all: storedFilters.exclude_labels_any_all,
         groups: storedFilters.groups || [],
         groups_any_all: storedFilters.groups_any_all,
         description: storedFilters.description || "",
@@ -398,14 +439,16 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
   return (
     <AppShell.Navbar p="sm">
       <AppShell.Section mb="sm">
-        <Group align="end" grow preventGrowOverflow={false}>
+        <Group align="start" justify="center" preventGrowOverflow={false} style={{ position: 'relative' }}>
           <Title ta="center" order={2}>Filters</Title>
-          <CloseButton hiddenFrom="sm" size="lg" flex="0" onClick={hide} />
+          <CloseButton size="lg" onClick={hide} style={{ position: 'absolute', right: 0 }} />
         </Group>
       </AppShell.Section>
       {/* <Divider mb="sm" /> */}
-      <AppShell.Section grow component={ScrollArea} offsetScrollbars>
-        <Accordion variant="contained" multiple value={openFilterGroups} onChange={setOpenFilterGroups} radius="md">
+      {hasOpened && (
+      <>
+        <AppShell.Section grow component={ScrollArea} offsetScrollbars>
+          <Accordion variant="contained" multiple value={openFilterGroups} onChange={setOpenFilterGroups} radius="md">
           <Accordion.Item value="general">
             <Accordion.Control><Text fz="xl" fw="bold">General</Text></Accordion.Control>
             <Accordion.Panel>
@@ -455,7 +498,20 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
                   rightSectionWidth="auto"
                   rightSectionPointerEvents="all"
                 />
-                {/* Label */}
+                {/* Exclude Label */}
+                <MultiSelect
+                  variant="filled"
+                  label="Exclude Labels"
+                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  placeholder="Exclude Lingerie"
+                  searchable data={[ungroupedLabels, ...groupedLabels]}
+                  comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
+                  {...filterForm.getInputProps('exclude_labels')}
+                  rightSection={<Switch size="md" ml="md" onLabel="All" offLabel="Any" {...filterForm.getInputProps('exclude_labels_any_all')} />}
+                  rightSectionWidth="auto"
+                  rightSectionPointerEvents="all"
+                />
+                {/* Groups */}
                 <MultiSelect
                   variant="filled"
                   label="Groups"
@@ -619,6 +675,8 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
           </Tooltip>
         </Group>
       </AppShell.Section>
+      </>
+      )}
     </AppShell.Navbar>
   )
 }
@@ -740,7 +798,7 @@ type KeywordValue = string
 type RangeAttribute = "rating" | "price" | "purchase_date" | ""
 type RangeValue = [RangeValueEnd, RangeValueEnd]
 type RangeValueEnd = string | number | Date | null
-type MemberAttribute = "category" | "labels" | ""
+type MemberAttribute = "category" | "labels" | "groups" | "exclude_labels" | "wishlist" | ""
 type MemberValue = string[] | number[]
 
 type Filter = KeywordFilter | RangeFilter | MemberFilter
@@ -758,6 +816,7 @@ interface RangeFilterEnd {
 interface MemberFilter {
   options: (string | number)[]
   any_all?: boolean
+  exclude?: boolean
 }
 
 function applyFilters(item: Item, brand: Brand | undefined, groupMapping: any, filters: FilterSet) {
@@ -768,6 +827,8 @@ function applyFilters(item: Item, brand: Brand | undefined, groupMapping: any, f
       if (brand) {
         item_val = brand.name
       } else { item_val = "" }
+    } else if (attribute == "exclude_labels") {
+      item_val = item.labels || []
     } else if (attribute == "wishlist") {
       if (item.wishlist) {
         item_val = "wishlisted"
@@ -820,14 +881,26 @@ function applyFilters(item: Item, brand: Brand | undefined, groupMapping: any, f
       } else {
         if (typeof item_val == "object") { // array
           let item_val_list = item_val as string[]
-          pass &&= item_val_list.length > 0
-          if (filter["any_all"]) { // all
-            pass &&= _.difference(filter.options, item_val_list).length == 0
-          } else { // any
-            pass &&= _.difference(item_val_list, filter.options).length == 0
+          if (filter.exclude) {
+            if (filter["any_all"]) { // all
+              pass &&= _.difference(filter.options, item_val_list).length > 0
+            } else { // any
+              pass &&= _.intersection(item_val_list, filter.options).length == 0
+            }
+          } else {
+            pass &&= item_val_list.length > 0
+            if (filter["any_all"]) { // all
+              pass &&= _.difference(filter.options, item_val_list).length == 0
+            } else { // any
+              pass &&= _.intersection(item_val_list, filter.options).length > 0
+            }
           }
         } else { // string
-          pass = pass && filter.options.includes(item_val as string | number)
+          if (filter.exclude) {
+            pass = pass && !filter.options.includes(item_val as string | number)
+          } else {
+            pass = pass && filter.options.includes(item_val as string | number)
+          }
         }
       }
     }

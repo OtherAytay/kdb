@@ -13,6 +13,7 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     password_hash = Column(String, nullable=False)
     display_name = Column(String, nullable=True)
+    is_admin = Column(Boolean, default=False)
 
     items = relationship("Item", back_populates="owner")
     brands = relationship("Brand", back_populates="owner")

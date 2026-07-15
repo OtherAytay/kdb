@@ -5,9 +5,14 @@ from datetime import date
 class UserBase(BaseModel):
     email: EmailStr
     display_name: Optional[str] = None
+    is_admin: Optional[bool] = False
 
 class UserCreate(UserBase):
     password: str
+
+class UserUpdate(BaseModel):
+    display_name: Optional[str] = None
+    is_admin: Optional[bool] = None
 
 class User(UserBase):
     id: str
