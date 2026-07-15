@@ -32,10 +32,16 @@ def register_user(user: schemas.UserCreate, db: Session = Depends(database.get_d
         raise HTTPException(status_code=400, detail="Email already registered")
     
     hashed_password = auth.get_password_hash(user.password)
+    
+    # Set the first registered user as admin
+    user_count = db.query(models.User).count()
+    is_admin = user_count == 0
+
     new_user = models.User(
         email=user.email,
         password_hash=hashed_password,
-        display_name=user.display_name
+        display_name=user.display_name,
+        is_admin=is_admin
     )
     db.add(new_user)
     db.commit()
