@@ -1,17 +1,22 @@
+networks:
+  kdb_shared:
+    external: true
+    name: kdb_shared
+
 services:
   db:
-    user: "${UID:-1000}:${GID:-1000}"
-    # Use local directory bind mount instead of named volume for dev accessibility
-    volumes:
-      - ./data:/var/lib/postgresql/data
+    profiles:
+      - do-not-start
 
   backend:
     user: "${UID:-1000}:${GID:-1000}"
-    # Re-declare volume to ensure hot-reloading for local python files
-    volumes:
-      - ./backend:/app
-    # uvicorn runs with --reload flag inside the Dockerfile CMD, but we can be explicit:
-    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    container_name: !reset null
+    depends_on: !reset null
+    networks:
+      - default
+      - kdb_shared
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://kdb_user:kdb_password@kdb_postgres:5432/${DB_NAME:-kdb_db}
 
   frontend:
     user: "${UID:-1000}:${GID:-1000}"
@@ -20,6 +25,9 @@ services:
       dockerfile: Dockerfile.dev
     volumes:
       - .:/app
-      - /app/node_modules # Prevents host's node_modules from overwriting container's
+      - /app/node_modules
     environment:
       - NODE_ENV=development
+      - HOSTNAME=0.0.0.0
+      - NEXT_PUBLIC_API_URL=http://0.0.0.0:${BACKEND_PORT:-8000}
+    container_name: !reset null

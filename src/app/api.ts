@@ -1,13 +1,27 @@
 // API client for interacting with the FastAPI backend
 
 const getApiBaseUrl = () => {
-    if (process.env.NEXT_PUBLIC_API_URL && !process.env.NEXT_PUBLIC_API_URL.includes('localhost')) {
-        return process.env.NEXT_PUBLIC_API_URL;
+    const envUrl = process.env.NEXT_PUBLIC_API_URL;
+    
+    // If it's a remote production URL, use it directly
+    if (envUrl && !envUrl.includes('localhost') && !envUrl.includes('0.0.0.0')) {
+        return envUrl;
     }
+
+    // In dev, dynamically build the URL based on the current hostname (e.g. Tailscale, WSL)
+    // and extract the dynamic backend port from the env var.
     if (typeof window !== 'undefined') {
-        return `${window.location.protocol}//${window.location.hostname}:8000`;
+        let backendPort = '8000';
+        if (envUrl) {
+            try {
+                const url = new URL(envUrl);
+                if (url.port) backendPort = url.port;
+            } catch (e) {}
+        }
+        return `${window.location.protocol}//${window.location.hostname}:${backendPort}`;
     }
-    return 'http://localhost:8000';
+    
+    return envUrl || 'http://localhost:8000';
 };
 
 const API_BASE_URL = getApiBaseUrl();

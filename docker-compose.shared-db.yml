@@ -1,0 +1,26 @@
+networks:
+  kdb_shared:
+    external: true
+    name: kdb_shared
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: kdb_postgres
+    restart: always
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      POSTGRES_USER: kdb_user
+      POSTGRES_PASSWORD: kdb_password
+      POSTGRES_DB: kdb_db
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kdb_user -d kdb_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - ../kdb_shared_data:/var/lib/postgresql/data
+    networks:
+      - kdb_shared
