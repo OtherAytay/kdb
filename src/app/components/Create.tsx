@@ -460,6 +460,8 @@ export function CreateBrandModal({ opened, onClose }: { opened: boolean, onClose
             createBrand(brand).then(() => {
                 setBrands(JSON.parse(sessionStorage["brands"]));
                 onClose()
+            }).catch(e => {
+                brandForm.setFieldError('name', e.message);
             })
         }
     }
@@ -545,6 +547,8 @@ export function CreateFieldModal({ fieldType, setFields, selectedCategory, opene
                 setFields(JSON.parse(sessionStorage["fields"]));
                 fieldForm.reset()
                 onClose()
+            }).catch(e => {
+                fieldForm.setFieldError('name', e.message);
             })
         }
     }

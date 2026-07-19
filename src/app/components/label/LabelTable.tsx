@@ -196,6 +196,9 @@ function EditModal({ label, labelCategories, opened, close, setLabels, setLabelC
         }
         labelCategoryForm.reset()
         close()
+      }).catch(e => {
+        labelCategoryEditHandlers.close()
+        labelCategoryForm.setFieldError('name', e.message);
       })
     }
   }
@@ -234,6 +237,9 @@ function EditModal({ label, labelCategories, opened, close, setLabels, setLabelC
         }
         labelForm.reset()
         close()
+      }).catch(e => {
+        labelEditHandlers.close()
+        labelForm.setFieldError('name', e.message);
       })
     }
   }

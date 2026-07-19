@@ -3,6 +3,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import array
+from sqlalchemy.exc import IntegrityError
 from datetime import timedelta
 from typing import List
 
@@ -91,7 +92,11 @@ def get_fields(db: Session = Depends(database.get_db), current_user: models.User
 def create_field(field: schemas.FieldCreate, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
     db_field = models.Field(**field.model_dump(), owner_id=current_user.id)
     db.add(db_field)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A field with this name and type already exists.")
     db.refresh(db_field)
     return db_field
 
@@ -171,7 +176,11 @@ def update_field(field_id: str, field: schemas.FieldCreate, db: Session = Depend
         raise HTTPException(status_code=404, detail="Field not found")
     for var, value in field.model_dump(exclude_unset=True).items():
         setattr(db_field, var, value)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A field with this name and type already exists.")
     db.refresh(db_field)
     return db_field
 
@@ -193,7 +202,11 @@ def get_brands(db: Session = Depends(database.get_db), current_user: models.User
 def create_brand(brand: schemas.BrandCreate, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
     db_brand = models.Brand(**brand.model_dump(exclude_none=True), owner_id=current_user.id)
     db.add(db_brand)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A brand with this name already exists.")
     db.refresh(db_brand)
     return db_brand
 
@@ -204,7 +217,11 @@ def update_brand(brand_id: str, brand: schemas.BrandCreate, db: Session = Depend
         raise HTTPException(status_code=404, detail="Brand not found")
     for var, value in brand.model_dump(exclude_unset=True).items():
         setattr(db_brand, var, value)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A brand with this name already exists.")
     db.refresh(db_brand)
     return db_brand
 
@@ -226,7 +243,11 @@ def get_groups(db: Session = Depends(database.get_db), current_user: models.User
 def create_group(group: schemas.GroupCreate, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
     db_group = models.Group(**group.model_dump(exclude_none=True), owner_id=current_user.id)
     db.add(db_group)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A group with this name already exists.")
     db.refresh(db_group)
     return db_group
 
@@ -237,7 +258,11 @@ def update_group(group_id: str, group: schemas.GroupCreate, db: Session = Depend
         raise HTTPException(status_code=404, detail="Group not found")
     for var, value in group.model_dump(exclude_unset=True).items():
         setattr(db_group, var, value)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A group with this name already exists.")
     db.refresh(db_group)
     return db_group
 
@@ -285,7 +310,11 @@ def get_labels(db: Session = Depends(database.get_db), current_user: models.User
 def create_label(label: schemas.LabelCreate, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
     db_label = models.Label(**label.model_dump(exclude_none=True), owner_id=current_user.id)
     db.add(db_label)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A label with this name already exists in this category.")
     db.refresh(db_label)
     return db_label
 
@@ -296,7 +325,11 @@ def update_label(label_id: str, label: schemas.LabelCreate, db: Session = Depend
         raise HTTPException(status_code=404, detail="Label not found")
     for var, value in label.model_dump(exclude_unset=True).items():
         setattr(db_label, var, value)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A label with this name already exists in this category.")
     db.refresh(db_label)
     return db_label
 
@@ -318,7 +351,11 @@ def get_label_categories(db: Session = Depends(database.get_db), current_user: m
 def create_label_category(label_category: schemas.LabelCategoryCreate, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
     db_label_category = models.LabelCategory(**label_category.model_dump(exclude_none=True), owner_id=current_user.id)
     db.add(db_label_category)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A label category with this name already exists.")
     db.refresh(db_label_category)
     return db_label_category
 
@@ -329,7 +366,11 @@ def update_label_category(category_id: str, label_category: schemas.LabelCategor
         raise HTTPException(status_code=404, detail="Label category not found")
     for var, value in label_category.model_dump(exclude_unset=True).items():
         setattr(db_label_category, var, value)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A label category with this name already exists.")
     db.refresh(db_label_category)
     return db_label_category
 

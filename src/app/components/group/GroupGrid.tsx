@@ -120,6 +120,9 @@ function EditModal({ group, setGroups, opened, close }: { group: GroupType, setG
         }
         groupForm.reset()
         close()
+      }).catch(e => {
+        editGroupHandlers.close()
+        groupForm.setFieldError('name', e.message);
       })
     }
   }

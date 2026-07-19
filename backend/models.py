@@ -1,5 +1,5 @@
 import uuid
-from sqlalchemy import Column, String, Integer, Float, Boolean, Date, ForeignKey, JSON
+from sqlalchemy import Column, String, Integer, Float, Boolean, Date, ForeignKey, JSON, UniqueConstraint
 from sqlalchemy.orm import relationship
 from sqlalchemy.dialects.postgresql import JSONB, ARRAY
 from database import Base
@@ -34,6 +34,10 @@ class Brand(Base):
 
     owner = relationship("User", back_populates="brands")
 
+    __table_args__ = (
+        UniqueConstraint('owner_id', 'name', name='uix_user_brand_name'),
+    )
+
 class Field(Base):
     __tablename__ = "fields"
     id = Column(String, primary_key=True, default=generate_uuid, index=True)
@@ -48,6 +52,10 @@ class Field(Base):
 
     owner = relationship("User", back_populates="fields")
 
+    __table_args__ = (
+        UniqueConstraint('owner_id', 'name', 'type', name='uix_user_field_name_type'),
+    )
+
 class LabelCategory(Base):
     __tablename__ = "label_categories"
     id = Column(String, primary_key=True, default=generate_uuid, index=True)
@@ -57,6 +65,10 @@ class LabelCategory(Base):
     default_color = Column(String, nullable=True)
 
     owner = relationship("User", back_populates="label_categories")
+
+    __table_args__ = (
+        UniqueConstraint('owner_id', 'name', name='uix_user_label_category_name'),
+    )
 
 class Label(Base):
     __tablename__ = "labels"
@@ -70,6 +82,10 @@ class Label(Base):
 
     owner = relationship("User", back_populates="labels")
 
+    __table_args__ = (
+        UniqueConstraint('owner_id', 'name', 'category', name='uix_user_label_name_category'),
+    )
+
 class Group(Base):
     __tablename__ = "groups"
     id = Column(String, primary_key=True, default=generate_uuid, index=True)
@@ -81,6 +97,10 @@ class Group(Base):
     order = Column(ARRAY(String), nullable=True)
 
     owner = relationship("User", back_populates="groups")
+
+    __table_args__ = (
+        UniqueConstraint('owner_id', 'name', name='uix_user_group_name'),
+    )
 
 class Item(Base):
     __tablename__ = "items"

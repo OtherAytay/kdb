@@ -36,6 +36,9 @@ export function GroupForm({ callback }: { callback?: any }) {
                 groupCreateHandlers.close();
                 groupForm.reset()
                 if (callback) { callback() }
+            }).catch(e => {
+                groupCreateHandlers.close();
+                groupForm.setFieldError('name', e.message);
             })
         }
     }

@@ -35,6 +35,9 @@ export function LabelCategoryForm({ callback }: { callback?: any }) {
                 labelCategoryCreateHandlers.close();
                 labelCategoryForm.reset()
                 if (callback) { callback() }
+            }).catch(e => {
+                labelCategoryCreateHandlers.close();
+                labelCategoryForm.setFieldError('name', e.message);
             })
         }
     }

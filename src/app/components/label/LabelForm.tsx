@@ -47,6 +47,9 @@ export function LabelForm({ labelCategories: labelCategories, userSettings, call
                 labelCreateHandlers.close();
                 labelForm.reset()
                 if (callback) { callback() }
+            }).catch(e => {
+                labelCreateHandlers.close();
+                labelForm.setFieldError('name', e.message);
             })
         }
     }

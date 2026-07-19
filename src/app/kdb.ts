@@ -37,7 +37,7 @@ export async function createItem(item: Item) {
     const inserted = await api.createItem(item)
     if (inserted) {
         let store = JSON.parse(sessionStorage["items"] || "[]")
-        store.push({ ...item, _id: inserted._id })
+        store.push(inserted)
         sessionStorage["items"] = JSON.stringify(store)
     }
     return inserted
@@ -48,7 +48,7 @@ export async function editItem(id: string, item: Item) {
     if (replaced) {
         let store = JSON.parse(sessionStorage["items"] || "[]")
         store = store.filter((i: Item) => i._id != id)
-        store.push({ _id: id, ...item })
+        store.push(replaced)
         sessionStorage["items"] = JSON.stringify(store)
     }
     return replaced
@@ -59,7 +59,7 @@ export async function duplicateItem(item: Item) {
     const inserted = await api.createItem(rest as any)
     if (inserted) {
         let store = JSON.parse(sessionStorage["items"] || "[]")
-        store.push({ _id: inserted._id, ...rest })
+        store.push(inserted)
         sessionStorage["items"] = JSON.stringify(store)
     }
     return inserted
@@ -88,7 +88,7 @@ export async function createBrand(brand: Brand) {
     const inserted = await api.createBrand(brand)
     if (inserted) {
         let store = JSON.parse(sessionStorage["brands"] || "[]")
-        store.push({ ...brand, _id: inserted._id })
+        store.push(inserted)
         sessionStorage["brands"] = JSON.stringify(store)
     }
     return inserted
@@ -106,7 +106,7 @@ export async function createField(field: Field) {
     const inserted = await api.createField(field)
     if (inserted) {
         let store = JSON.parse(sessionStorage["fields"] || "[]")
-        store.push({ ...field, _id: inserted._id })
+        store.push(inserted)
         sessionStorage["fields"] = JSON.stringify(store)
     }
     return inserted
@@ -127,7 +127,7 @@ export async function createLabel(label: Label) {
     const inserted = await api.createLabel(label)
     if (inserted) {
         var store = JSON.parse(sessionStorage["labels"] || "[]")
-        store.push({ ...label, _id: inserted._id })
+        store.push(inserted)
         sessionStorage["labels"] = JSON.stringify(store)
     }
     return inserted
@@ -169,7 +169,7 @@ export async function createLabelCategory(labelCategory: LabelCategory) {
     const inserted = await api.createLabelCategory(labelCategory)
     if (inserted) {
         let store = JSON.parse(sessionStorage["label_categories"] || "[]")
-        store.push({ ...labelCategory, _id: inserted._id })
+        store.push(inserted)
         sessionStorage["label_categories"] = JSON.stringify(store)
     }
     return inserted
@@ -256,7 +256,7 @@ export async function createGroup(group: Group) {
     const inserted = await api.createGroup(group)
     if (inserted) {
         var store = JSON.parse(sessionStorage["groups"] || "[]")
-        store.push({ ...group, _id: inserted._id })
+        store.push(inserted)
         sessionStorage["groups"] = JSON.stringify(store)
     }
     return inserted

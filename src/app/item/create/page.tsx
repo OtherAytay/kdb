@@ -23,11 +23,18 @@ export default function Home() {
     const [category, setCategory] = useState<SelectOrCategory>("select")
     const [wishlisted, wishlistHandlers] = useDisclosure(false)
 
+
+    const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields", getInitialValueInEffect: true })
+
     useEffect(() => {
-        fetchAll()
+        fetchAll().then((results) => {
+            const didFetchNewData = results.some((r: any) => r.status === 'fulfilled')
+            if (didFetchNewData) {
+                if (sessionStorage["fields"]) setFields(JSON.parse(sessionStorage["fields"]))
+            }
+        })
     }, [])
 
-    const [fields, setFields] = useSessionStorage<Field[]>({ key: "fields" })
     const properties = fields?.filter((f: Field) => f.type == "property" && f.category == category)
     const features = fields?.filter((f: Field) => f.type == "feature" && f.category == category)
     const dimensions = fields?.filter((f: Field) => f.type == "dimension" && f.category == category)
