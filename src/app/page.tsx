@@ -1,7 +1,7 @@
 'use client'
 import { deserializeItems } from "@/app/utilities";
-import { Accordion, ActionIcon, Affix, AppShell, Autocomplete, Button, Card, Checkbox, CloseButton, Container, Divider, Group, InputVariant, MultiSelect, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Switch, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
-import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus, IconChartBarPopular } from "@tabler/icons-react";
+import { Accordion, ActionIcon, Affix, AppShell, Autocomplete, Badge, Button, Card, Checkbox, CloseButton, Container, Divider, Group, Indicator, InputVariant, MultiSelect, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Switch, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus, IconChartBarPopular, IconX } from "@tabler/icons-react";
 import _, { debounce, max, min, uniq } from 'lodash';
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { Brand, Item, Group as GroupType, Label, LabelCategory, TableType, categoryList } from "@/app/kdb-types";
@@ -72,6 +72,7 @@ export default function Home() {
 
   const [selected, setSelected] = useState([])
   useEffect(() => setSelected([]), [table])
+  const [activeFilterCount, setActiveFilterCount] = useState(0)
 
   const [confirmDelete, confirmDeleteHandlers] = useDisclosure(false)
   const [deleteLoading, deleteLoadingHandlers] = useDisclosure(false)
@@ -177,15 +178,17 @@ export default function Home() {
 
   return (
     <>
-      <FilterPanel items={items || []} groups={groups || []} brands={brands || []} labels={labels || []} labelCategories={labelCategories || []} setFilters={setFilters} visible={collapseContext?.filtersOpened} hide={collapseContext?.toggleFilters} />
+      <FilterPanel items={items || []} groups={groups || []} brands={brands || []} labels={labels || []} labelCategories={labelCategories || []} setFilters={setFilters} visible={collapseContext?.filtersOpened} hide={collapseContext?.toggleFilters} onFilterCountChange={setActiveFilterCount} />
       <AnalyticsPanel items={filteredItems || []} visible={collapseContext?.analyticsOpened} hide={collapseContext?.toggleAnalytics} />
       <AppShell.Main mt="md">
         <Group wrap="nowrap" align="center" px="sm" w="100%">
           {!collapseContext?.filtersOpened && (
             <Tooltip label="Open Filters" position="right">
-              <ActionIcon variant="subtle" size="lg" color="gray" onClick={collapseContext?.openFilters}>
-                <IconFilter />
-              </ActionIcon>
+              <Indicator label={activeFilterCount} size={18} color="violet" disabled={activeFilterCount === 0} inline>
+                <ActionIcon variant="subtle" size="lg" color="gray" onClick={collapseContext?.openFilters}>
+                  <IconFilter />
+                </ActionIcon>
+              </Indicator>
             </Tooltip>
           )}
           <Container fluid flex={1} px={0} style={{ minWidth: 0 }}>
@@ -274,7 +277,7 @@ function AnalyticsPanel({ items, visible, hide }: { items: Item[], visible: bool
   )
 }
 
-function FilterPanel({ items, groups, brands, labels, labelCategories, setFilters, visible, hide }: { items: Item[], groups: GroupType[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], setFilters: any, visible: boolean | undefined, hide: any }) {
+function FilterPanel({ items, groups, brands, labels, labelCategories, setFilters, visible, hide, onFilterCountChange }: { items: Item[], groups: GroupType[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], setFilters: any, visible: boolean | undefined, hide: any, onFilterCountChange?: (count: number) => void }) {
   const allFilterGroups = ["general", "purchase", "specifications"]
   const [openFilterGroups, setOpenFilterGroups] = useState<string[]>(allFilterGroups)
   const [continuousFilter, setContinuousFilter] = useSessionStorage({ key: "continuous_filter", defaultValue: false })
@@ -362,6 +365,29 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
     // onValuesChange: 
   })
 
+  // Active filter count
+  const activeFilterCount = useMemo(() => {
+    const v = filterForm.values;
+    let count = 0;
+    if (v.name) count++;
+    if (v.brand) count++;
+    if (v.description) count++;
+    if (v.rating_note) count++;
+    if ((v.labels as string[]).length > 0) count++;
+    if ((v.exclude_labels as string[]).length > 0) count++;
+    if ((v.groups as string[]).length > 0) count++;
+    if (v.category.length < categoryList.length) count++;
+    if (!(v.wishlist as string[]).includes('purchased') || !(v.wishlist as string[]).includes('wishlisted')) count++;
+    if (v.rating[0] > 1 || v.rating[1] < 5) count++;
+    if (maxPrice && (v.price[0] > 0 || v.price[1] < maxPrice)) count++;
+    if (v.user_size || v.user_color || v.manufacturer_size || v.manufacturer_color) count++;
+    return count;
+  }, [filterForm.values, maxPrice])
+
+  useEffect(() => {
+    if (onFilterCountChange) onFilterCountChange(activeFilterCount)
+  }, [activeFilterCount])
+
   useEffect(() => {
     if (maxPrice && rangePurchaseDate) {
       filterForm.setInitialValues({
@@ -439,12 +465,27 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
   return (
     <AppShell.Navbar p="sm">
       <AppShell.Section mb="sm">
-        <Group align="start" justify="center" preventGrowOverflow={false} style={{ position: 'relative' }}>
-          <Title ta="center" order={2}>Filters</Title>
-          <CloseButton size="lg" onClick={hide} style={{ position: 'absolute', right: 0 }} />
+        <Group justify="space-between" align="center" wrap="nowrap">
+          <Group gap="xs" align="center">
+            <Title order={2}>Filters</Title>
+            {activeFilterCount > 0 && (
+              <Badge color="violet" variant="filled" circle size="lg">{activeFilterCount}</Badge>
+            )}
+          </Group>
+          <Group gap={4} wrap="nowrap">
+            <ActionIcon.Group>
+              <Tooltip label="Collapse all filter groups">
+                <ActionIcon size="sm" variant="subtle" color="gray" onClick={() => setOpenFilterGroups([])}><IconTableMinus size={14} /></ActionIcon>
+              </Tooltip>
+              <Tooltip label="Expand all filter groups">
+                <ActionIcon size="sm" variant="subtle" color="gray" onClick={() => setOpenFilterGroups(allFilterGroups)}><IconTablePlus size={14} /></ActionIcon>
+              </Tooltip>
+            </ActionIcon.Group>
+            <CloseButton size="lg" onClick={hide} />
+          </Group>
         </Group>
       </AppShell.Section>
-      {/* <Divider mb="sm" /> */}
+      <Divider mb="sm" />
       {hasOpened && (
       <>
         <AppShell.Section grow component={ScrollArea} offsetScrollbars>
@@ -457,78 +498,122 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
                 <TextInput
                   variant="filled"
                   label="Item Name"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   placeholder="Dildinator 3000"
                   {...filterForm.getInputProps('name')}
                 />
 
                 {/* Category */}
-                <Checkbox.Group
-                  defaultValue={categoryList.map((c) => c.value)}
-                  label="Category"
-                  labelProps={{ fz: "xl", mb: "sm" }}
-                  {...filterForm.getInputProps('category')}
-                >
+                <Stack gap={0}>
+                  <Text fw={600} fz="md" mb="xs">Category</Text>
                   <Stack gap="xs">
-                    {categoryList.map((category) => (
-                      <Checkbox size="lg" key={category.value} label={category.label} value={category.value} />
-                    ))}
+                    <Checkbox
+                      size="sm"
+                      label="All categories"
+                      checked={filterForm.values.category.length === categoryList.length}
+                      indeterminate={filterForm.values.category.length > 0 && filterForm.values.category.length < categoryList.length}
+                      onChange={() =>
+                        filterForm.setFieldValue('category',
+                          filterForm.values.category.length === categoryList.length
+                            ? []
+                            : categoryList.map((c) => c.value)
+                        )
+                      }
+                    />
+                    <Divider />
+                    <Checkbox.Group {...filterForm.getInputProps('category')}>
+                      <Stack gap="xs">
+                        {categoryList.map((category) => (
+                          <Checkbox size="sm" key={category.value} label={category.label} value={category.value} />
+                        ))}
+                      </Stack>
+                    </Checkbox.Group>
                   </Stack>
-                </Checkbox.Group>
+                </Stack>
 
                 {/* Brand Name */}
                 <Autocomplete
                   variant="filled"
                   label="Brand Name"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   placeholder="DildoStore"
                   data={brandNames}
                   {...filterForm.getInputProps('brand')}
                 />
-                {/* Label */}
-                <MultiSelect
-                  variant="filled"
-                  label="Labels"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
-                  placeholder="Lingerie"
-                  searchable data={[ungroupedLabels, ...groupedLabels]}
-                  comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
-                  {...filterForm.getInputProps('labels')}
-                  rightSection={<Switch size="md" ml="md" onLabel="All" offLabel="Any" {...filterForm.getInputProps('labels_any_all')} />}
-                  rightSectionWidth="auto"
-                  rightSectionPointerEvents="all"
-                />
-                {/* Exclude Label */}
-                <MultiSelect
-                  variant="filled"
-                  label="Exclude Labels"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
-                  placeholder="Exclude Lingerie"
-                  searchable data={[ungroupedLabels, ...groupedLabels]}
-                  comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
-                  {...filterForm.getInputProps('exclude_labels')}
-                  rightSection={<Switch size="md" ml="md" onLabel="All" offLabel="Any" {...filterForm.getInputProps('exclude_labels_any_all')} />}
-                  rightSectionWidth="auto"
-                  rightSectionPointerEvents="all"
-                />
+                {/* Labels */}
+                <Stack gap={4}>
+                  <MultiSelect
+                    variant="filled"
+                    label="Labels"
+                    labelProps={{ fw: 600, fz: "md", mb: "xs" }}
+                    placeholder="Lingerie"
+                    searchable data={[ungroupedLabels, ...groupedLabels]}
+                    comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
+                    {...filterForm.getInputProps('labels')}
+                  />
+                  {(filterForm.values.labels as string[]).length >= 2 && (
+                    <Group gap="xs" align="center">
+                      <Text size="xs" c="dimmed">Match:</Text>
+                      <SegmentedControl
+                        size="xs"
+                        data={[{ label: 'Any', value: 'false' }, { label: 'All', value: 'true' }]}
+                        value={filterForm.values.labels_any_all ? 'true' : 'false'}
+                        onChange={(v) => filterForm.setFieldValue('labels_any_all', v === 'true')}
+                      />
+                    </Group>
+                  )}
+                </Stack>
+                {/* Exclude Labels */}
+                <Stack gap={4}>
+                  <MultiSelect
+                    variant="filled"
+                    label="Exclude Labels"
+                    labelProps={{ fw: 600, fz: "md", mb: "xs" }}
+                    placeholder="Exclude Lingerie"
+                    searchable data={[ungroupedLabels, ...groupedLabels]}
+                    comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
+                    {...filterForm.getInputProps('exclude_labels')}
+                  />
+                  {(filterForm.values.exclude_labels as string[]).length >= 2 && (
+                    <Group gap="xs" align="center">
+                      <Text size="xs" c="dimmed">Match:</Text>
+                      <SegmentedControl
+                        size="xs"
+                        data={[{ label: 'Any', value: 'false' }, { label: 'All', value: 'true' }]}
+                        value={filterForm.values.exclude_labels_any_all ? 'true' : 'false'}
+                        onChange={(v) => filterForm.setFieldValue('exclude_labels_any_all', v === 'true')}
+                      />
+                    </Group>
+                  )}
+                </Stack>
                 {/* Groups */}
-                <MultiSelect
-                  variant="filled"
-                  label="Groups"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
-                  placeholder="Favorite Outfit"
-                  searchable data={groupData}
-                  comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
-                  {...filterForm.getInputProps('groups')}
-                  rightSection={<Switch size="md" ml="md" onLabel="All" offLabel="Any" {...filterForm.getInputProps('groups_any_all')} />}
-                  rightSectionWidth="auto"
-                  rightSectionPointerEvents="all"
-                />
+                <Stack gap={4}>
+                  <MultiSelect
+                    variant="filled"
+                    label="Groups"
+                    labelProps={{ fw: 600, fz: "md", mb: "xs" }}
+                    placeholder="Favorite Outfit"
+                    searchable data={groupData}
+                    comboboxProps={{ transitionProps: { transition: 'scale-y', duration: 200 } }}
+                    {...filterForm.getInputProps('groups')}
+                  />
+                  {(filterForm.values.groups as string[]).length >= 2 && (
+                    <Group gap="xs" align="center">
+                      <Text size="xs" c="dimmed">Match:</Text>
+                      <SegmentedControl
+                        size="xs"
+                        data={[{ label: 'Any', value: 'false' }, { label: 'All', value: 'true' }]}
+                        value={filterForm.values.groups_any_all ? 'true' : 'false'}
+                        onChange={(v) => filterForm.setFieldValue('groups_any_all', v === 'true')}
+                      />
+                    </Group>
+                  )}
+                </Stack>
                 {/* Description */}
                 <TextInput
                   variant="filled"
                   label="Description"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   placeholder="Search descriptions..."
                   {...filterForm.getInputProps('description')}
                 />
@@ -539,16 +624,18 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
                   min={1}
                   max={5}
                   label="Rating"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   marks={[{ value: 1 }, { value: 2 }, { value: 3 }, { value: 4 }, { value: 5 }]}
                   decimalScale={0}
+                  isDirty={filterForm.values.rating[0] > 1 || filterForm.values.rating[1] < 5}
+                  onReset={() => filterForm.setFieldValue('rating', [1, 5])}
                   {...filterForm.getInputProps('rating')} />
 
                 {/* Rating Note */}
                 <TextInput
                   variant="filled"
                   label="Rating Note"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   placeholder="Search rating notes..."
                   {...filterForm.getInputProps('rating_note')}
                 />
@@ -566,10 +653,12 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
                   max={maxPrice || 100}
                   step={0.01}
                   label="Price"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   autoMark={5}
                   prefix="$"
                   decimalScale={2}
+                  isDirty={filterForm.values.price[0] > 0 || filterForm.values.price[1] < (maxPrice || 100)}
+                  onReset={() => filterForm.setFieldValue('price', [0, maxPrice || 100])}
                   {...filterForm.getInputProps('price')}
                 />
 
@@ -577,21 +666,36 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
                 <DatePickerInput
                   variant="filled"
                   type="range"
+                  clearable
                   label="Purchase Date"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   {...filterForm.getInputProps('purchase_date')}
                 />
 
                 {/* Wishlist */}
-                <Checkbox.Group
-                  label="Wishlist"
-                  labelProps={{ fz: "xl", mb: "sm" }}
-                  {...filterForm.getInputProps('wishlist')}>
+                <Stack gap={0}>
+                  <Text fw={600} fz="md" mb="xs">Wishlist</Text>
                   <Stack gap="xs">
-                    <Checkbox size="lg" label="Purchased" value="purchased" />
-                    <Checkbox size="lg" label="Wishlisted" value="wishlisted" />
+                    <Checkbox
+                      size="sm"
+                      label="All"
+                      checked={(filterForm.values.wishlist as string[]).length === 2}
+                      indeterminate={(filterForm.values.wishlist as string[]).length === 1}
+                      onChange={() =>
+                        filterForm.setFieldValue('wishlist',
+                          (filterForm.values.wishlist as string[]).length === 2 ? [] : ['purchased', 'wishlisted']
+                        )
+                      }
+                    />
+                    <Divider />
+                    <Checkbox.Group {...filterForm.getInputProps('wishlist')}>
+                      <Stack gap="xs">
+                        <Checkbox size="sm" label="Purchased" value="purchased" />
+                        <Checkbox size="sm" label="Wishlisted" value="wishlisted" />
+                      </Stack>
+                    </Checkbox.Group>
                   </Stack>
-                </Checkbox.Group>
+                </Stack>
               </Stack>
             </Accordion.Panel>
           </Accordion.Item>
@@ -599,11 +703,12 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
             <Accordion.Control><Text fz="xl" fw="bold">Specifications</Text></Accordion.Control>
             <Accordion.Panel>
               <Stack>
+                <Text size="xs" fw={600} tt="uppercase" c="dimmed">Your Specs</Text>
                 {/* User Size */}
                 <Autocomplete
                   variant="filled"
                   label="User Size"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   placeholder="Small"
                   data={userSizes}
                   {...filterForm.getInputProps('user_size')}
@@ -613,17 +718,18 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
                 <Autocomplete
                   variant="filled"
                   label="User Color"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   placeholder="Silver"
                   data={userColors}
                   {...filterForm.getInputProps('user_color')}
                 />
 
+                <Text size="xs" fw={600} tt="uppercase" c="dimmed" mt="xs">Manufacturer Specs</Text>
                 {/* Manufacturer Size */}
                 <Autocomplete
                   variant="filled"
                   label="Manufacturer Size"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   placeholder="Small"
                   data={manufacturerSizes}
                   {...filterForm.getInputProps('manufacturer_size')}
@@ -633,7 +739,7 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
                 <Autocomplete
                   variant="filled"
                   label="Manufacturer Color"
-                  labelProps={{ fw: 600, fz: "lg", mb: "xs" }}
+                  labelProps={{ fw: 600, fz: "md", mb: "xs" }}
                   placeholder="Silver"
                   data={manufacturerColors}
                   {...filterForm.getInputProps('manufacturer_color')}
@@ -644,36 +750,27 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
         </Accordion>
       </AppShell.Section>
       <AppShell.Section pt="xs">
-        <Group gap="xs" grow preventGrowOverflow={false} wrap="nowrap">
-          <ActionIcon.Group flex="0">
-            <Tooltip label="Collapse all filter groups">
-              <ActionIcon size="lg" onClick={() => setOpenFilterGroups([])}><IconTableMinus /></ActionIcon>
+        <Stack gap="xs">
+          <Group gap="xs" align="center" justify="space-between">
+            <Switch
+              label="Auto-apply"
+              size="sm"
+              checked={continuousFilter}
+              onChange={(e) => setContinuousFilter(e.currentTarget.checked)}
+            />
+            <Tooltip label="Reset filters">
+              <ActionIcon
+                size="lg"
+                color="red"
+                variant="subtle"
+                disabled={!filterForm.isDirty()}
+                onClick={filterForm.reset}>
+                <IconRestore />
+              </ActionIcon>
             </Tooltip>
-            <Tooltip label="Expand all filter groups">
-              <ActionIcon size="lg" title="Expand filter groups" onClick={() => setOpenFilterGroups(allFilterGroups)}><IconTablePlus /></ActionIcon>
-            </Tooltip>
-          </ActionIcon.Group>
-          <Button disabled={continuousFilter} leftSection={<IconFilter />} onClick={applyFilters}>Apply</Button>
-          <Tooltip label={continuousFilter ? "Updating filters automatically" : "Updating filters on demand"}>
-            <ActionIcon
-              size="lg"
-              color={continuousFilter ? "green" : "red"}
-              variant={continuousFilter ? "filled" : "outline"}
-              onClick={() => setContinuousFilter(!continuousFilter)}>
-              {continuousFilter ? <IconRefresh /> : <IconRefreshOff />}
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Reset filters">
-            <ActionIcon
-              size="lg"
-              color="red"
-              variant="subtle"
-              disabled={!filterForm.isDirty()}
-              onClick={filterForm.reset}>
-              <IconRestore />
-            </ActionIcon>
-          </Tooltip>
-        </Group>
+          </Group>
+          <Button disabled={continuousFilter} fullWidth leftSection={<IconFilter />} onClick={applyFilters}>Apply</Button>
+        </Stack>
       </AppShell.Section>
       </>
       )}
@@ -694,6 +791,8 @@ interface RangeFilterInputProps {
   description?: string;
   prefix?: string;
   decimalScale?: number;
+  isDirty?: boolean;
+  onReset?: () => void;
 
   // Input Props
   value?: [number, number];
@@ -704,7 +803,7 @@ interface RangeFilterInputProps {
   error?: string;
 }
 
-function RangeFilterInput({ min, max, variant, step, minRange, marks, autoMark, label, labelProps, description, prefix, decimalScale, value, defaultValue, onChange, onFocus, onBlur, error }: RangeFilterInputProps) {
+function RangeFilterInput({ min, max, variant, step, minRange, marks, autoMark, label, labelProps, description, prefix, decimalScale, isDirty, onReset, value, defaultValue, onChange, onFocus, onBlur, error }: RangeFilterInputProps) {
 
   let autoMarks = marks
   if (autoMark) {
@@ -731,7 +830,16 @@ function RangeFilterInput({ min, max, variant, step, minRange, marks, autoMark, 
 
   return (
     <Stack gap={0}>
-      <Text {...labelProps}>{label}</Text>
+      <Group justify="space-between" align="center" mb={0}>
+        <Text {...labelProps}>{label}</Text>
+        {isDirty && onReset && (
+          <Tooltip label="Reset to default" position="top">
+            <ActionIcon size="xs" variant="subtle" color="gray" onClick={onReset}>
+              <IconX size={12} />
+            </ActionIcon>
+          </Tooltip>
+        )}
+      </Group>
       <Text c="dimmed">{description}</Text>
       <RangeSlider
         min={min}
