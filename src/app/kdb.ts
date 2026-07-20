@@ -2,6 +2,7 @@ import _ from "lodash";
 import * as api from "./api";
 import { Brand, Field, Group, Item, Label, LabelCategory } from "./kdb-types";
 import { fetchCatalog } from "./catalog/catalog";
+import { parseLocalDate } from "./utilities";
 
 /* --- Retrieval --- */
 
@@ -25,7 +26,7 @@ export async function fetchItems() {
         let { purchase_date, ...rest } = item
         return {
             ...rest,
-            purchase_date: purchase_date ? new Date(purchase_date) : purchase_date
+            purchase_date: parseLocalDate(purchase_date)
         }
     })
 

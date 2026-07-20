@@ -16,8 +16,8 @@ export function GeneralInfoCard({ item, brand }: { item: Item, brand?: Brand }) 
     }
 
     let purchase = null
-    if (item.purchase_date || item.price) {
-        let purchaseDate = item.purchase_date ? <Text span>on <Text span c={fieldColorOptions["general"]}>{displayDate(item.purchase_date)}</Text></Text> : null
+    if (item.purchase_date || item.price || item.wishlist) {
+        let purchaseDate = item.purchase_date && !item.wishlist ? <Text span>on <Text span c={fieldColorOptions["general"]}>{displayDate(item.purchase_date)}</Text></Text> : null
         let price = item.price ? <Text span>for <Text c="green" span>{item.currency || "$"}{item.price}</Text></Text> : null
 
         purchase = (

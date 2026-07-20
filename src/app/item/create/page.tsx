@@ -93,10 +93,12 @@ export default function Home() {
         if (api.getAuthToken()) {
             const {features, wishlist, purchase_date, ...rest} = values
             const item: Item = {...rest, category: category as Category, owner_id: "", labels: [] }
-            if (wishlist) { 
+            if (wishlisted) { 
                 item.wishlist = wishlist
+                item.purchase_date = null
             } else {
                 item.purchase_date = purchase_date
+                item.wishlist = null
             }
             features.forEach((feature: string) => item[`feature_${feature}`] = true)
              

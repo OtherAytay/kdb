@@ -8,7 +8,7 @@ import { useDisclosure, useSessionStorage } from "@mantine/hooks"
 import * as api from '@/app/api'
 import { useEffect, useMemo, useState, use } from "react"
 import { useRouter } from "next/navigation"
-import { deserializeItems } from "@/app/utilities"
+import { deserializeItems, parseLocalDate } from "@/app/utilities"
 
 export default function Home({ params }: { params: Promise<{ id: string }> }) {
     const { push } = useRouter()
@@ -82,7 +82,7 @@ export default function Home({ params }: { params: Promise<{ id: string }> }) {
                 url: item.url,
                 image: item.image,
                 price: item.price,
-                purchase_date: item.purchase_date ? new Date(item.purchase_date as Date) : new Date(),
+                purchase_date: parseLocalDate(item.purchase_date) || new Date(),
                 wishlist: item.wishlist || 1,
                 description: item.description,
                 rating: item.rating,
@@ -108,10 +108,10 @@ export default function Home({ params }: { params: Promise<{ id: string }> }) {
             const updatedItem: Item = { ...rest, category: category, owner_id: "", labels: item.labels || [] }
             if (wishlisted) { 
                 updatedItem.wishlist = wishlist
-                updatedItem.purchase_date = undefined
+                updatedItem.purchase_date = null
             } else {
                 updatedItem.purchase_date = purchase_date
-                updatedItem.wishlist = undefined
+                updatedItem.wishlist = null
             }
 
             features.forEach((feature: string) => updatedItem[`feature_${feature}`] = true)

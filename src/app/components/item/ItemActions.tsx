@@ -50,7 +50,6 @@ export function ItemActions({ view, setView, selected, collapseContext, deleteLo
   } else {
     actions = (
       <>
-        <Divider orientation="vertical" />
         <Button suppressHydrationWarning color="blue" disabled={selected.length !== 1} leftSection={<IconPencil />} onClick={editItem}>Edit</Button>
         <Button suppressHydrationWarning color="red" disabled={selected.length === 0} loading={deleteLoading} leftSection={<IconTrash />} onClick={openDeleteModal}>Delete</Button>
         <Divider orientation="vertical" />

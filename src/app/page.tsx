@@ -1,5 +1,5 @@
 'use client'
-import { deserializeItems } from "@/app/utilities";
+import { deserializeItems, parseLocalDate } from "@/app/utilities";
 import { Accordion, ActionIcon, Affix, AppShell, Autocomplete, Badge, Button, Card, Checkbox, CloseButton, Container, Divider, Group, Indicator, InputVariant, MultiSelect, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Switch, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
 import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus, IconChartBarPopular, IconX } from "@tabler/icons-react";
 import _, { debounce, max, min, uniq } from 'lodash';
@@ -414,7 +414,7 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
       if (!sessionStorage["filters"]) { filterForm.reset() }
 
       let storedFilters = sessionStorage["filters"] ? JSON.parse(sessionStorage["filters"]) : {}
-      let storedPurchaseDate = storedFilters && storedFilters.purchase_date ? [new Date(storedFilters.purchase_date[0]), new Date(storedFilters.purchase_date[1])] : null
+      let storedPurchaseDate = storedFilters && storedFilters.purchase_date ? [parseLocalDate(storedFilters.purchase_date[0]) as Date, parseLocalDate(storedFilters.purchase_date[1]) as Date] : null
 
       filterForm.setValues({
         name: storedFilters.name || "",

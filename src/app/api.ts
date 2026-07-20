@@ -144,7 +144,11 @@ function mapOutbound(obj: any) {
     
     // Ensure date doesn't contain time component for strict pydantic validation
     if (out.purchase_date instanceof Date) {
-        out.purchase_date = out.purchase_date.toISOString().split('T')[0];
+        const d = out.purchase_date;
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        out.purchase_date = `${year}-${month}-${day}`;
     } else if (typeof out.purchase_date === 'string' && out.purchase_date.includes('T')) {
         out.purchase_date = out.purchase_date.split('T')[0];
     }
