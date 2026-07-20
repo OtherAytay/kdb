@@ -21,6 +21,7 @@ class User(Base):
     label_categories = relationship("LabelCategory", back_populates="owner")
     labels = relationship("Label", back_populates="owner")
     groups = relationship("Group", back_populates="owner")
+    filter_sets = relationship("FilterSet", back_populates="owner")
 
 class Brand(Base):
     __tablename__ = "brands"
@@ -100,6 +101,20 @@ class Group(Base):
 
     __table_args__ = (
         UniqueConstraint('owner_id', 'name', name='uix_user_group_name'),
+    )
+
+class FilterSet(Base):
+    __tablename__ = "filter_sets"
+    id = Column(String, primary_key=True, default=generate_uuid, index=True)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False)
+    name = Column(String, nullable=False)
+    filters = Column(JSONB, default={})
+    is_default = Column(Boolean, default=False)
+
+    owner = relationship("User", back_populates="filter_sets")
+
+    __table_args__ = (
+        UniqueConstraint('owner_id', 'name', name='uix_user_filterset_name'),
     )
 
 class Item(Base):

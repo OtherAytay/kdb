@@ -15,6 +15,7 @@ export async function fetchAll() {
         fetchFields(),
         fetchLabels(),
         fetchCatalog(),
+        fetchFilterSets(),
     ])
 }
 
@@ -321,4 +322,55 @@ export async function unassignGroups(groups: Group[], selectedItems: Item[]) {
         sessionStorage["groups"] = JSON.stringify(cachedGroups)
     }
     return true
+}
+
+export async function fetchFilterSets() {
+    if ("filter_sets" in sessionStorage) { return Promise.reject() }
+
+    const allFilterSets = await api.getFilterSets()
+    sessionStorage["filter_sets"] = JSON.stringify(allFilterSets)
+    return allFilterSets
+}
+
+export async function createFilterSet(filterSet: import("./kdb-types").FilterSet) {
+    const inserted = await api.createFilterSet(filterSet)
+    if (inserted) {
+        let store = JSON.parse(sessionStorage["filter_sets"] || "[]")
+        
+        // If inserted is default, unset default on others
+        if (inserted.is_default) {
+            store = store.map((fs: any) => ({...fs, is_default: false}))
+        }
+        
+        store.push(inserted)
+        sessionStorage["filter_sets"] = JSON.stringify(store)
+    }
+    return inserted
+}
+
+export async function editFilterSet(filterSet: import("./kdb-types").FilterSet) {
+    if (!filterSet._id) return false;
+    const updated = await api.updateFilterSet(filterSet._id, filterSet)
+    if (updated) {
+        let store = JSON.parse(sessionStorage["filter_sets"] || "[]")
+        
+        // If updated is default, unset default on others
+        if (updated.is_default) {
+            store = store.map((fs: any) => ({...fs, is_default: false}))
+        }
+        
+        store = store.map((fs: any) => fs._id === filterSet._id ? updated : fs)
+        sessionStorage["filter_sets"] = JSON.stringify(store)
+    }
+    return updated
+}
+
+export async function deleteFilterSet(filterSet: import("./kdb-types").FilterSet) {
+    if (!filterSet._id) return false;
+    await api.deleteFilterSet(filterSet._id)
+    
+    let store = JSON.parse(sessionStorage["filter_sets"] || "[]")
+    store = store.filter((fs: any) => fs._id != filterSet._id)
+    sessionStorage["filter_sets"] = JSON.stringify(store)
+    return { deletedCount: 1 }
 }

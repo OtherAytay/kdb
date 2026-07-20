@@ -416,6 +416,32 @@ export async function importData(data: any) {
     });
 }
 
+// --- FILTER SETS ---
+
+export async function getFilterSets() {
+    return fetchWithAuth('/api/filter_sets');
+}
+
+export async function createFilterSet(data: any) {
+    return fetchWithAuth('/api/filter_sets', {
+        method: 'POST',
+        body: JSON.stringify(data)
+    });
+}
+
+export async function updateFilterSet(id: string, data: any) {
+    return fetchWithAuth(`/api/filter_sets/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data)
+    });
+}
+
+export async function deleteFilterSet(id: string) {
+    return fetchWithAuth(`/api/filter_sets/${id}`, {
+        method: 'DELETE'
+    });
+}
+
 // --- ADMIN ROUTES ---
 
 export async function adminGetUsers() {

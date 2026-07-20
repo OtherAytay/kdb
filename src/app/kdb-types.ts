@@ -102,3 +102,11 @@ export interface Group {
     items: string[];
     order?: ItemOrder[];
 }
+
+export interface FilterSet {
+    _id?: string;
+    owner_id?: string;
+    name: string;
+    filters: any;
+    is_default: boolean;
+}

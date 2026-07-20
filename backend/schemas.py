@@ -134,6 +134,20 @@ class Label(LabelBase):
     class Config:
         from_attributes = True
 
+class FilterSetBase(BaseModel):
+    name: str
+    filters: Optional[Dict[str, Any]] = {}
+    is_default: Optional[bool] = False
+
+class FilterSetCreate(FilterSetBase):
+    pass
+
+class FilterSet(FilterSetBase):
+    id: str
+    owner_id: str
+    class Config:
+        from_attributes = True
+
 # --- BULK OPERATION SCHEMAS ---
 
 class BulkLabelPatch(BaseModel):

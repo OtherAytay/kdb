@@ -1,5 +1,5 @@
 import { Item } from "@/app/kdb-types";
-import { CollapseContext } from "@/app/layout";
+import { CollapseContext } from "@/app/ClientLayout";
 import { Group, Switch, SegmentedControl, Center, Button, Divider, ActionIcon, Tooltip } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { IconFilter, IconFilterOff, IconListDetails, IconLayoutGrid, IconTrash, IconTag, IconPencil, IconChartBarPopular, IconChartBarOff, IconCards, IconPencilBolt } from "@tabler/icons-react";

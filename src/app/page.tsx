@@ -1,18 +1,18 @@
 'use client'
 import { deserializeItems, parseLocalDate } from "@/app/utilities";
-import { Accordion, ActionIcon, Affix, AppShell, Autocomplete, Badge, Button, Card, Checkbox, CloseButton, Container, Divider, Group, Indicator, InputVariant, MultiSelect, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Space, Stack, Switch, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
-import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus, IconChartBarPopular, IconX } from "@tabler/icons-react";
+import { Accordion, ActionIcon, Affix, AppShell, Autocomplete, Badge, Button, Card, Checkbox, CloseButton, Container, Divider, Group, Indicator, InputVariant, Modal, MultiSelect, NumberInput, RangeSlider, RangeSliderValue, ScrollArea, SegmentedControl, Select, Space, Stack, Switch, Text, TextInput, Title, Tooltip, useComputedColorScheme } from "@mantine/core";
+import { IconFilter, IconRefresh, IconRefreshOff, IconRestore, IconTableMinus, IconTablePlus, IconChartBarPopular, IconX, IconDeviceFloppy, IconTrash } from "@tabler/icons-react";
 import _, { debounce, max, min, uniq } from 'lodash';
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { Brand, Item, Group as GroupType, Label, LabelCategory, TableType, categoryList } from "@/app/kdb-types";
+import { Brand, Item, Group as GroupType, Label, LabelCategory, FilterSet, TableType, categoryList } from "@/app/kdb-types";
 
 import { DatePickerInput } from "@mantine/dates";
 import { useForm } from "@mantine/form";
 import { useDebouncedState, useDisclosure, useLocalStorage, useSessionStorage } from "@mantine/hooks";
 import { ConfirmDeleteModal } from "@/app/components/ConfirmDeleteModal";
 import { CategoryCountDistribution, CategorySpendingDistribution, CumulativeCount, CumulativeSpending, MonthlyCount, MonthlySpending } from "@/app/components/analytics";
-import { deleteItems, fetchAll } from "@/app/kdb";
-import { CollapseContext, PageContext } from "@/app/layout";
+import { deleteItems, fetchAll, createFilterSet, editFilterSet, deleteFilterSet } from "@/app/kdb";
+import { CollapseContext, PageContext } from "@/app/ClientLayout";
 import { ItemActions } from "@/app/components/item/ItemActions";
 import { ItemTable } from "@/app/components/item/ItemTable";
 import { LabelTable } from "@/app/components/label/LabelTable";
@@ -36,6 +36,7 @@ export default function Home() {
   const [brands, setBrands] = useSessionStorage<Brand[]>({ key: 'brands', getInitialValueInEffect: true })
   const [labels, setLabels] = useSessionStorage<Label[]>({ key: 'labels', getInitialValueInEffect: true })
   const [labelCategories, setLabelCategories] = useSessionStorage<LabelCategory[]>({ key: 'label_categories', getInitialValueInEffect: true })
+  const [filterSets, setFilterSets] = useSessionStorage<FilterSet[]>({ key: 'filter_sets', getInitialValueInEffect: true })
 
   const groupMapping = useMemo(() => {
     if (!items || !groups) { return {}}
@@ -58,6 +59,7 @@ export default function Home() {
     if (sessionStorage["brands"] && sessionStorage["brands"] !== "undefined") setBrands(JSON.parse(sessionStorage["brands"]))
     if (sessionStorage["labels"] && sessionStorage["labels"] !== "undefined") setLabels(JSON.parse(sessionStorage["labels"]))
     if (sessionStorage["label_categories"] && sessionStorage["label_categories"] !== "undefined") setLabelCategories(JSON.parse(sessionStorage["label_categories"]))
+    if (sessionStorage["filter_sets"] && sessionStorage["filter_sets"] !== "undefined") setFilterSets(JSON.parse(sessionStorage["filter_sets"]))
   }
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export default function Home() {
         reloadCache()
       }
     }).catch(console.error)
-  }, [setItems, setGroups, setBrands, setLabels, setLabelCategories])
+  }, [setItems, setGroups, setBrands, setLabels, setLabelCategories, setFilterSets])
 
   const [selected, setSelected] = useState([])
   useEffect(() => setSelected([]), [table])
@@ -112,7 +114,7 @@ export default function Home() {
   }
 
   // Filter management
-  const [filters, setFilters] = useDebouncedState<FilterSet>({} as FilterSet, 500)
+  const [filters, setFilters] = useDebouncedState<any>({} as any, 500)
 
   const filteredItems = useMemo(() => (
     items?.filter((item: Item) => {
@@ -178,7 +180,7 @@ export default function Home() {
 
   return (
     <>
-      <FilterPanel items={items || []} groups={groups || []} brands={brands || []} labels={labels || []} labelCategories={labelCategories || []} setFilters={setFilters} visible={collapseContext?.filtersOpened} hide={collapseContext?.toggleFilters} onFilterCountChange={setActiveFilterCount} />
+      <FilterPanel items={items || []} groups={groups || []} brands={brands || []} labels={labels || []} labelCategories={labelCategories || []} filterSets={filterSets || []} setFilterSets={setFilterSets} setFilters={setFilters} visible={collapseContext?.filtersOpened} hide={collapseContext?.toggleFilters} onFilterCountChange={setActiveFilterCount} />
       <AnalyticsPanel items={filteredItems || []} visible={collapseContext?.analyticsOpened} hide={collapseContext?.toggleAnalytics} />
       <AppShell.Main mt="md">
         <Group wrap="nowrap" align="center" px="sm" w="100%">
@@ -277,12 +279,15 @@ function AnalyticsPanel({ items, visible, hide }: { items: Item[], visible: bool
   )
 }
 
-function FilterPanel({ items, groups, brands, labels, labelCategories, setFilters, visible, hide, onFilterCountChange }: { items: Item[], groups: GroupType[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], setFilters: any, visible: boolean | undefined, hide: any, onFilterCountChange?: (count: number) => void }) {
+function FilterPanel({ items, groups, brands, labels, labelCategories, filterSets, setFilterSets, setFilters, visible, hide, onFilterCountChange }: { items: Item[], groups: GroupType[], brands: Brand[], labels: Label[], labelCategories: LabelCategory[], filterSets: FilterSet[], setFilterSets: any, setFilters: any, visible: boolean | undefined, hide: any, onFilterCountChange?: (count: number) => void }) {
   const allFilterGroups = ["general", "purchase", "specifications"]
   const [openFilterGroups, setOpenFilterGroups] = useState<string[]>(allFilterGroups)
   const [continuousFilter, setContinuousFilter] = useSessionStorage({ key: "continuous_filter", defaultValue: false })
 
   const [hasOpened, setHasOpened] = useState(visible);
+  const [filterSetName, setFilterSetName] = useState("");
+  
+  const matchedFilterSet = useMemo(() => filterSets?.find(f => f.name === filterSetName), [filterSets, filterSetName]);
 
   useEffect(() => {
     if (visible && !hasOpened) {
@@ -365,6 +370,15 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
     // onValuesChange: 
   })
 
+  const isFormDirty = useMemo(() => {
+    if (!matchedFilterSet) return true;
+    try {
+      return !_.isEqual(JSON.parse(JSON.stringify(filterForm.values)), matchedFilterSet.filters);
+    } catch {
+      return true;
+    }
+  }, [filterForm.values, matchedFilterSet]);
+
   // Active filter count
   const activeFilterCount = useMemo(() => {
     const v = filterForm.values;
@@ -387,6 +401,36 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
   useEffect(() => {
     if (onFilterCountChange) onFilterCountChange(activeFilterCount)
   }, [activeFilterCount])
+
+  const loadFiltersIntoForm = (filtersObj: any) => {
+    if (!filtersObj) {
+      filterForm.reset();
+      return;
+    }
+    let storedPurchaseDate = filtersObj.purchase_date ? [parseLocalDate(filtersObj.purchase_date[0]) as Date, parseLocalDate(filtersObj.purchase_date[1]) as Date] : null
+    
+    filterForm.setValues({
+      name: filtersObj.name || "",
+      category: filtersObj.category || categoryList.map((c) => c.value),
+      brand: filtersObj.brand || "",
+      labels: filtersObj.labels || [],
+      labels_any_all: filtersObj.labels_any_all,
+      exclude_labels: filtersObj.exclude_labels || [],
+      exclude_labels_any_all: filtersObj.exclude_labels_any_all,
+      groups: filtersObj.groups || [],
+      groups_any_all: filtersObj.groups_any_all,
+      description: filtersObj.description || "",
+      rating: filtersObj.rating || [1, 5],
+      rating_note: filtersObj.rating_note || "",
+      price: filtersObj.price || [0, maxPrice as number],
+      purchase_date: storedPurchaseDate || rangePurchaseDate as Date[],
+      wishlist: filtersObj.wishlist || ["purchased", "wishlisted"],
+      user_size: filtersObj.user_size || "",
+      user_color: filtersObj.user_color || "",
+      manufacturer_size: filtersObj.manufacturer_size || "",
+      manufacturer_color: filtersObj.manufacturer_color || "",
+    })
+  }
 
   useEffect(() => {
     if (maxPrice && rangePurchaseDate) {
@@ -411,32 +455,26 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
         manufacturer_size: "",
         manufacturer_color: "",
       })
-      if (!sessionStorage["filters"]) { filterForm.reset() }
 
-      let storedFilters = sessionStorage["filters"] ? JSON.parse(sessionStorage["filters"]) : {}
-      let storedPurchaseDate = storedFilters && storedFilters.purchase_date ? [parseLocalDate(storedFilters.purchase_date[0]) as Date, parseLocalDate(storedFilters.purchase_date[1]) as Date] : null
+      let storedFilters;
+      if (sessionStorage["filters"]) {
+        storedFilters = JSON.parse(sessionStorage["filters"]);
+        if (sessionStorage["filter_set_name"]) {
+            setFilterSetName(sessionStorage["filter_set_name"]);
+        }
+      } else {
+        const defaultFilterSet = filterSets?.find(f => f.is_default);
+        if (defaultFilterSet) {
+           storedFilters = defaultFilterSet.filters;
+           setFilterSetName(defaultFilterSet.name);
+           sessionStorage["filters"] = JSON.stringify(storedFilters);
+           sessionStorage["filter_set_name"] = defaultFilterSet.name;
+        } else {
+           storedFilters = {};
+        }
+      }
 
-      filterForm.setValues({
-        name: storedFilters.name || "",
-        category: storedFilters.category || categoryList.map((c) => c.value),
-        brand: storedFilters.brand || "",
-        labels: storedFilters.labels || [],
-        labels_any_all: storedFilters.labels_any_all,
-        exclude_labels: storedFilters.exclude_labels || [],
-        exclude_labels_any_all: storedFilters.exclude_labels_any_all,
-        groups: storedFilters.groups || [],
-        groups_any_all: storedFilters.groups_any_all,
-        description: storedFilters.description || "",
-        rating: storedFilters.rating || [1, 5],
-        rating_note: storedFilters.rating_note || "",
-        price: storedFilters.price || [0, maxPrice as number],
-        purchase_date: storedPurchaseDate || rangePurchaseDate as Date[],
-        wishlist: storedFilters.wishlist || ["purchased", "wishlisted"],
-        user_size: storedFilters.user_size || "",
-        user_color: storedFilters.user_color || "",
-        manufacturer_size: storedFilters.manufacturer_size || "",
-        manufacturer_color: storedFilters.manufacturer_color || "",
-      })
+      loadFiltersIntoForm(storedFilters);
       setFilters(filterForm.getTransformedValues())
     }
   }, [items])
@@ -488,6 +526,76 @@ function FilterPanel({ items, groups, brands, labels, labelCategories, setFilter
       <Divider mb="sm" />
       {hasOpened && (
       <>
+        {/* SAVED FILTERS SECTION */}
+        <AppShell.Section mb="sm">
+          <Group align="flex-end" gap="xs">
+            <Autocomplete 
+              placeholder="Load or create a filter set"
+              data={filterSets?.map(f => f.name) || []}
+              value={filterSetName}
+              onChange={(val) => {
+                setFilterSetName(val);
+                sessionStorage["filter_set_name"] = val;
+                const set = filterSets?.find(f => f.name === val);
+                if (set) {
+                  sessionStorage["filters"] = JSON.stringify(set.filters);
+                  loadFiltersIntoForm(set.filters);
+                  setFilters(filterForm.getTransformedValues());
+                } else if (val === "") {
+                  filterForm.reset();
+                  sessionStorage["filters"] = JSON.stringify(filterForm.values);
+                  setFilters(filterForm.getTransformedValues());
+                }
+              }}
+              style={{flex: 1}}
+              clearable
+            />
+            <Tooltip label={!filterSetName ? "Enter a name to save" : isFormDirty ? "Save changes" : "No changes to save"}>
+              <ActionIcon 
+                size="lg" 
+                variant="default" 
+                disabled={!filterSetName || !isFormDirty}
+                onClick={async () => {
+                  if (filterSetName.trim() === "") return;
+                  if (matchedFilterSet) {
+                    await editFilterSet({ ...matchedFilterSet, filters: filterForm.values });
+                  } else {
+                    await createFilterSet({ name: filterSetName.trim(), filters: filterForm.values, is_default: false });
+                  }
+                  setFilterSets(JSON.parse(sessionStorage["filter_sets"]));
+                }}
+              >
+                <IconDeviceFloppy />
+              </ActionIcon>
+            </Tooltip>
+          </Group>
+          {matchedFilterSet && (
+            <Group justify="space-between" mt="xs">
+              <Switch 
+                label="Set as default" 
+                size="xs"
+                checked={matchedFilterSet.is_default || false}
+                onChange={async (e) => {
+                  const checked = e.currentTarget.checked;
+                  await editFilterSet({ ...matchedFilterSet, is_default: checked });
+                  setFilterSets(JSON.parse(sessionStorage["filter_sets"]));
+                }}
+              />
+              <ActionIcon variant="subtle" color="red" size="sm" onClick={async () => {
+                  await deleteFilterSet(matchedFilterSet);
+                  setFilterSets(JSON.parse(sessionStorage["filter_sets"]));
+                  setFilterSetName("");
+                  sessionStorage["filter_set_name"] = "";
+                  filterForm.reset();
+                  sessionStorage["filters"] = JSON.stringify(filterForm.values);
+                  setFilters(filterForm.getTransformedValues());
+              }}>
+                <IconTrash size={14} />
+              </ActionIcon>
+            </Group>
+          )}
+        </AppShell.Section>
+        <Divider mb="sm" />
         <AppShell.Section grow component={ScrollArea} offsetScrollbars>
           <Accordion variant="contained" multiple value={openFilterGroups} onChange={setOpenFilterGroups} radius="md">
           <Accordion.Item value="general">

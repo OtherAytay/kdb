@@ -399,6 +399,54 @@ def delete_label_category(
     db.commit()
     return {"message": "Label category deleted"}
 
+# --- FILTER SETS ---
+@app.get("/api/filter_sets", response_model=List[schemas.FilterSet])
+def get_filter_sets(db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
+    return db.query(models.FilterSet).filter(models.FilterSet.owner_id == current_user.id).all()
+
+@app.post("/api/filter_sets", response_model=schemas.FilterSet)
+def create_filter_set(filter_set: schemas.FilterSetCreate, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
+    if filter_set.is_default:
+        db.query(models.FilterSet).filter(models.FilterSet.owner_id == current_user.id).update({"is_default": False})
+        
+    db_filter_set = models.FilterSet(**filter_set.model_dump(exclude_none=True), owner_id=current_user.id)
+    db.add(db_filter_set)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A filter set with this name already exists.")
+    db.refresh(db_filter_set)
+    return db_filter_set
+
+@app.put("/api/filter_sets/{filter_set_id}", response_model=schemas.FilterSet)
+def update_filter_set(filter_set_id: str, filter_set: schemas.FilterSetCreate, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
+    db_filter_set = db.query(models.FilterSet).filter(models.FilterSet.id == filter_set_id, models.FilterSet.owner_id == current_user.id).first()
+    if not db_filter_set:
+        raise HTTPException(status_code=404, detail="Filter set not found")
+        
+    if filter_set.is_default:
+        db.query(models.FilterSet).filter(models.FilterSet.owner_id == current_user.id).update({"is_default": False})
+        
+    for var, value in filter_set.model_dump(exclude_unset=True).items():
+        setattr(db_filter_set, var, value)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A filter set with this name already exists.")
+    db.refresh(db_filter_set)
+    return db_filter_set
+
+@app.delete("/api/filter_sets/{filter_set_id}")
+def delete_filter_set(filter_set_id: str, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
+    db_filter_set = db.query(models.FilterSet).filter(models.FilterSet.id == filter_set_id, models.FilterSet.owner_id == current_user.id).first()
+    if not db_filter_set:
+        raise HTTPException(status_code=404, detail="Filter set not found")
+    db.delete(db_filter_set)
+    db.commit()
+    return {"message": "Filter set deleted"}
+
 # --- CATALOG ---
 @app.get("/api/catalog")
 def get_catalog(db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
@@ -460,6 +508,7 @@ def export_data(db: Session = Depends(database.get_db), _admin=Depends(require_a
         "groups": [to_dict(x) for x in db.query(models.Group).all()],
         "items": [to_dict(x) for x in db.query(models.Item).all()],
         "catalogs": [to_dict(x) for x in db.query(models.Catalog).all()],
+        "filter_sets": [to_dict(x) for x in db.query(models.FilterSet).all()],
     }
 
 @app.post("/api/import")
@@ -472,6 +521,7 @@ def import_data(data: dict, db: Session = Depends(database.get_db), _admin=Depen
     db.query(models.LabelCategory).delete()
     db.query(models.Field).delete()
     db.query(models.Catalog).delete()
+    db.query(models.FilterSet).delete()
     db.query(models.User).delete()
     
     # Insert new data
@@ -499,6 +549,8 @@ def import_data(data: dict, db: Session = Depends(database.get_db), _admin=Depen
         db.add(models.Item(**item))
     for catalog in data.get("catalogs", []):
         db.add(models.Catalog(**catalog))
+    for filter_set in data.get("filter_sets", []):
+        db.add(models.FilterSet(**filter_set))
         
     db.commit()
     return {"message": "Data imported successfully"}
@@ -537,6 +589,7 @@ def admin_delete_user(user_id: str, db: Session = Depends(database.get_db), _adm
     db.query(models.LabelCategory).filter(models.LabelCategory.owner_id == user_id).delete()
     db.query(models.Field).filter(models.Field.owner_id == user_id).delete()
     db.query(models.Catalog).filter(models.Catalog.owner_id == user_id).delete()
+    db.query(models.FilterSet).filter(models.FilterSet.owner_id == user_id).delete()
     
     db.delete(db_user)
     db.commit()
